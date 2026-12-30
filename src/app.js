@@ -28,9 +28,10 @@ const server = http.createServer(api)
 
 const io = new Server(server, {
   cors: {
-    origin: '*',
-    methods: ['GET', 'POST'],
-    credentials: true
+    origin: ['*', 'http://localhost:5173', 'http://localhost:5000', 'https://krypton-painel.onrender.com', 'https://krypton-backend.onrender.com'],
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+    credentials: true,
+    allowedHeaders: ['Content-Type', 'Authorization']
   },
   transports: ['websocket', 'polling'],
   allowEIO3: true

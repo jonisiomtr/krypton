@@ -71,7 +71,12 @@ const moduleExpirationCheck = require('./middlewares/moduleExpirationCheck')
 
 const app = express()
 
-app.use(cors())
+app.use(cors({
+  origin: ['*', 'http://localhost:5173', 'http://localhost:5000', 'https://krypton-painel.onrender.com', 'https://krypton-backend.onrender.com'],
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  credentials: true,
+  allowedHeaders: ['Content-Type', 'Authorization']
+}))
 
 
 
