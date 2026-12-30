@@ -141,6 +141,14 @@ export default function Modules({ companyId, onUpdate, isReadOnly = false }) {
     icon: '📅',
     description:
     'Sistema de agendamento online com página personalizada.'
+  },
+
+  {
+    key: 'botGrupos',
+    name: 'Bot Anime Grupos',
+    icon: '🤖',
+    description:
+    'WhatsApp Bot personalizado para grupos com 100+ comandos.'
   }
 
 ]

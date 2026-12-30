@@ -141,7 +141,7 @@ router.post(
 
     if (trialDays && trialDays > 0) {
       // Todos os módulos disponíveis
-      const allModules = ['assistant', 'delivery', 'scheduling', 'catalog', 'pdv_caixa', 'qrcode', 'pix', 'webagendamento', 'website']
+      const allModules = ['assistant', 'delivery', 'scheduling', 'catalog', 'pdv_caixa', 'qrcode', 'pix', 'webagendamento', 'website', 'botGrupos']
       modules = allModules
 
       // Calcular expiração para cada módulo
@@ -1572,6 +1572,138 @@ router.get('/suspended/list', auth, async (req, res) => {
     return res.status(500).json({
       error: 'Erro interno'
     })
+  }
+})
+
+// =========================
+// ADMIN CHAT ROUTES
+// =========================
+
+// Salvar mensagens do chat admin
+const adminMessagesPath = path.join(__dirname, '../../localdata/admin-messages.json')
+
+// Carregar mensagens
+function loadAdminMessages() {
+  try {
+    if (fs.existsSync(adminMessagesPath)) {
+      return JSON.parse(fs.readFileSync(adminMessagesPath, 'utf8'))
+    }
+    return {}
+  } catch (err) {
+    console.log('Erro ao carregar mensagens admin:', err)
+    return {}
+  }
+}
+
+// Salvar mensagens
+function saveAdminMessages(messages) {
+  try {
+    fs.writeFileSync(adminMessagesPath, JSON.stringify(messages, null, 2))
+  } catch (err) {
+    console.log('Erro ao salvar mensagens admin:', err)
+  }
+}
+
+// Buscar mensagens de uma empresa específica
+router.get('/admin/messages/:companyId', auth, (req, res) => {
+  try {
+    const { companyId } = req.params
+    const messages = loadAdminMessages()
+    const companyMessages = messages[companyId] || []
+    res.json(companyMessages)
+  } catch (err) {
+    console.log('Erro ao buscar mensagens:', err)
+    res.status(500).json({ error: 'Erro interno' })
+  }
+})
+
+// Enviar mensagem para uma empresa específica
+router.post('/admin/messages/:companyId', auth, (req, res) => {
+  try {
+    const { companyId } = req.params
+    const { message, sender } = req.body
+    
+    if (!message) {
+      return res.status(400).json({ error: 'Mensagem é obrigatória' })
+    }
+
+    const messages = loadAdminMessages()
+    
+    if (!messages[companyId]) {
+      messages[companyId] = []
+    }
+
+    messages[companyId].push({
+      message,
+      sender,
+      timestamp: new Date().toISOString()
+    })
+
+    saveAdminMessages(messages)
+
+    // Emitir via socket para a empresa
+    const io = req.app.get('io')
+    if (io) {
+      io.to(companyId).emit('admin-message', {
+        message,
+        sender,
+        timestamp: new Date().toISOString()
+      })
+    }
+
+    res.json({ success: true })
+  } catch (err) {
+    console.log('Erro ao enviar mensagem:', err)
+    res.status(500).json({ error: 'Erro interno' })
+  }
+})
+
+// Enviar mensagem global para todas as empresas
+router.post('/admin/messages/global', auth, (req, res) => {
+  try {
+    const { message, sender } = req.body
+    
+    if (!message) {
+      return res.status(400).json({ error: 'Mensagem é obrigatória' })
+    }
+
+    const messages = loadAdminMessages()
+    const tenantsPath = path.join(__dirname, '../../tenants')
+    const companies = fs.readdirSync(tenantsPath)
+
+    // Adicionar mensagem para todas as empresas
+    companies.forEach(companyId => {
+      if (!messages[companyId]) {
+        messages[companyId] = []
+      }
+
+      messages[companyId].push({
+        message,
+        sender: 'admin',
+        isGlobal: true,
+        timestamp: new Date().toISOString()
+      })
+    })
+
+    saveAdminMessages(messages)
+
+    // Emitir via socket para todas as empresas
+    const io = req.app.get('io')
+    if (io) {
+      companies.forEach(companyId => {
+        io.to(companyId).emit('admin-message', {
+          message,
+          sender: 'admin',
+          isGlobal: true,
+          timestamp: new Date().toISOString()
+        })
+      })
+    }
+
+    res.json({ success: true, sentTo: companies.length })
+  } catch (err) {
+    console.log('Erro ao enviar mensagem global:', err)
+    res.status(500).json({ error: 'Erro interno' })
   }
 })
 

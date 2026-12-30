@@ -41,6 +41,9 @@ const pdvRoutes = require('./routes/pdv')
 //super admin whatsapp
 const superAdminWhatsAppRoutes = require('./routes/superadmin-whatsapp')
 
+//bot grupos
+const botGruposRoutes = require('./routes/bot-grupos')
+
 //auth website
 const authWebsiteRoutes = require('./routes/auth-website')
 
@@ -191,6 +194,9 @@ app.use('/api/pdv', pdvRoutes)
 
 //super admin whatsapp routes
 app.use('/superadmin/whatsapp', superAdminWhatsAppRoutes)
+
+//bot grupos routes
+app.use('/api/bot-grupos', botGruposRoutes)
 
 //auth website routes
 app.use('/auth-website', authWebsiteRoutes)

@@ -46,6 +46,9 @@ superAdminWhatsAppRoutes.init(io)
 // Nota: O socket será exposto quando a conexão for estabelecida
 superAdminWhatsAppRoutes.exposeSocket()
 
+// Inicializar Bot Manager (Bot Anime Grupos)
+const botManager = require('./bot-grupos/BotManager')
+
 Logger.info(
   'Sistema iniciado'
 )

@@ -66,6 +66,12 @@ export default function Modules({ companyId, onUpdate, isReadOnly }) {
       label: 'Website 🌐',
       description: 'Site institucional completo',
       price: 60.00
+    },
+    {
+      key: 'botGrupos',
+      label: 'Bot Anime Grupos 🤖',
+      description: 'WhatsApp Bot personalizado para grupos com 100+ comandos',
+      price: 80.00
     }
   ]
 

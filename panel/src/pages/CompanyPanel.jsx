@@ -3,10 +3,12 @@ import api from '../services/api'
 import { FaBell, FaComments } from 'react-icons/fa'
 
 import '../App.css'
-import '../styles/painelEmpresas/company-panel.css'
+// import '../styles/painelEmpresas/company-panel.css' // Desativado em favor do redesign v2
+import '../styles/painelEmpresas/company-panel-redesign-v2.css'
 import '../styles/painelEmpresas/suporte.css'
 import '../styles/painelEmpresas/dashboard.css'
 import '../styles/painelEmpresas/whatsapp-chat.css'
+import '../styles/painelEmpresas/bot-grupos.css'
 
 import CompanyQRCode from './panel/CompanyQRCode'
 import Modules from './panel/Modules'
@@ -30,7 +32,9 @@ import {
   SettingsIcon,
   SupportIcon,
   WhatsAppIcon,
-  CalendarIcon
+  CalendarIcon,
+  TicketIcon,
+  BuildingIcon
 } from '../components/Icons'
 
 // PÁGINAS
@@ -49,6 +53,7 @@ import MercadoPago from './panel/MercadoPago'
 import PDVConfig from './panel/PDVConfig'
 import WhatsAppSettings from './WhatsAppSettings'
 import Coupons from './panel/Coupons'
+import BotGrupos from './panel/BotGrupos'
 import AgentConfig from '../components/company/AgentConfig'
 
 // Error Boundary
@@ -134,6 +139,7 @@ export default function CompanyPanel() {
   const [notificationModalPosition, setNotificationModalPosition] = useState({ x: null, y: null })
   const [isDraggingNotification, setIsDraggingNotification] = useState(false)
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 })
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false)
 
   // Resetar posição quando modal fecha
   useEffect(() => {
@@ -141,6 +147,7 @@ export default function CompanyPanel() {
       setNotificationModalPosition({ x: null, y: null })
     }
   }, [showNotificationsModal])
+
   const [removedNotifications, setRemovedNotifications] = useState(() => {
     const saved = localStorage.getItem(`removedNotifications_${companyId}`)
     return saved ? new Set(JSON.parse(saved)) : new Set()
@@ -160,6 +167,12 @@ export default function CompanyPanel() {
   const [manualMode, setManualMode] = useState(false)
   const [subscriptionStatus, setSubscriptionStatus] = useState(null)
   const [showAgentConfig, setShowAgentConfig] = useState(false)
+
+  // Função helper para navegar e fechar o menu mobile automaticamente
+  function handleNavigate(targetPage) {
+    setPage(targetPage)
+    setIsSidebarOpen(false)
+  }
 
   // pega companyId do localStorage (seguro)
   useEffect(() => {
@@ -221,8 +234,8 @@ export default function CompanyPanel() {
       setCompanyData({
         displayName: response.data.displayName || '',
         logo: response.data.logo
-  ? `${API_BASE_URL}${response.data.logo}?t=${Date.now()}`
-  : 'https://placehold.co/100x100',
+          ? `${API_BASE_URL}${response.data.logo}?t=${Date.now()}`
+          : 'https://placehold.co/100x100',
         phone: response.data.phone || '',
         email: response.data.email || '',
         address: response.data.address || '',
@@ -255,7 +268,6 @@ export default function CompanyPanel() {
 
     } catch (err) {
       // Ignora erros silenciosamente durante o polling
-      // Não afeta o funcionamento
     }
   }
 
@@ -271,7 +283,6 @@ export default function CompanyPanel() {
       setUnreadMessages(totalUnread)
     } catch (err) {
       // Ignora erros silenciosamente durante o polling
-      // Não afeta o funcionamento
     }
   }
 
@@ -284,29 +295,22 @@ export default function CompanyPanel() {
 
       const ratings = response.data || []
 
-      // Adicionar notificações para avaliações ainda não notificadas
       ratings.forEach(rating => {
-        // Usar o ID único do JSON local como chave
         const ratingKey = `rating_${rating.id}`
 
-        // Não adicionar se já foi notificada ou foi removida
         if (!notifiedRatings.has(ratingKey) && !removedNotifications.has(ratingKey)) {
-          const stars = '⭐'.repeat(rating.rating)
           const starText = rating.rating === 1 ? 'estrela' : 'estrelas'
           const message = rating.comment
             ? `${rating.customerName} avaliou com ${rating.rating} ${starText}: "${rating.comment}"`
             : `${rating.customerName} avaliou com ${rating.rating} ${starText}`
 
-          // Adicionar metadados para tracking
           addNotification('rating', 'Nova avaliação recebida', message, {
             orderId: rating.orderId,
             ratingId: rating.id,
             ratedAt: rating.ratedAt
           })
 
-          // Marcar como notificada
           setNotifiedRatings(prev => new Set([...prev, ratingKey]))
-          console.log('Notificação adicionada para avaliação:', rating.id, '-', rating.customerName)
         }
       })
     } catch (err) {
@@ -322,7 +326,7 @@ export default function CompanyPanel() {
       message,
       timestamp: new Date().toISOString(),
       read: false,
-      ...metadata // Adiciona orderId e ratedAt se fornecidos
+      ...metadata
     }
     setNotifications(prev => [newNotification, ...prev])
     setUnreadNotifications(prev => prev + 1)
@@ -330,21 +334,18 @@ export default function CompanyPanel() {
 
   async function removeNotification(id) {
     const notification = notifications.find(n => n.id === id)
-    
-    // Se for notificação de avaliação, remover do JSON local também
+
     if (notification && notification.type === 'rating' && notification.ratingId) {
       try {
         const token = localStorage.getItem('token')
         await api.delete(`/api/orders/ratings/${notification.ratingId}`, {
           headers: { Authorization: `Bearer ${token}` }
         })
-        console.log('Avaliação removida do JSON local:', notification.ratingId)
       } catch (err) {
         console.log('Erro ao remover avaliação do JSON local:', err)
       }
     }
 
-    // Marcar como removida no localStorage
     if (notification && notification.type === 'rating') {
       const notificationKey = notification.ratingId
         ? `rating_${notification.ratingId}`
@@ -353,34 +354,32 @@ export default function CompanyPanel() {
         : `${notification.title}_${notification.message}`
       setRemovedNotifications(prev => new Set([...prev, notificationKey]))
     }
-    
+
     setNotifications(prev => prev.filter(n => n.id !== id))
   }
 
   function markNotificationAsRead(id) {
-    setNotifications(prev => prev.map(n => 
+    setNotifications(prev => prev.map(n =>
       n.id === id ? { ...n, read: true } : n
     ))
-    // Atualizar contador
     setUnreadNotifications(prev => Math.max(0, prev - 1))
   }
 
   function handleNotificationMouseDown(e) {
     if (e.target.closest('.modal-close') || e.target.closest('button')) return
-    
+
     const modal = document.querySelector('.notifications-modal')
     if (!modal) return
-    
+
     const rect = modal.getBoundingClientRect()
-    
-    // Se ainda não tem posição definida, usar a posição atual do modal
+
     if (notificationModalPosition.x === null && notificationModalPosition.y === null) {
       setNotificationModalPosition({
         x: rect.left,
         y: rect.top
       })
     }
-    
+
     setDragOffset({
       x: e.clientX - rect.left,
       y: e.clientY - rect.top
@@ -390,14 +389,13 @@ export default function CompanyPanel() {
 
   function handleNotificationMouseMove(e) {
     if (!isDraggingNotification) return
-    
+
     const newX = e.clientX - dragOffset.x
     const newY = e.clientY - dragOffset.y
-    
-    // Limitar posição dentro da viewport
-    const maxX = window.innerWidth - 400 // largura aproximada do modal
-    const maxY = window.innerHeight - 300 // altura aproximada do modal
-    
+
+    const maxX = window.innerWidth - 400
+    const maxY = window.innerHeight - 300
+
     setNotificationModalPosition({
       x: Math.max(0, Math.min(newX, maxX)),
       y: Math.max(0, Math.min(newY, maxY))
@@ -440,25 +438,12 @@ export default function CompanyPanel() {
       const loadedModules = response.data.modules || []
       setModules(loadedModules)
 
-      // Verifica se o módulo website está ativo
       setHasWebsiteModule(loadedModules.includes('website'))
-
-      // Verifica se o módulo webagendamento está ativo
       setHasOnlineBookingModule(loadedModules.includes('webagendamento'))
-
-      // Verifica se o módulo botAgendamento está ativo
       setHasBotAgendamentoModule(loadedModules.includes("scheduling"))
-
-      // Verifica se o módulo catalog está ativo
       setHasCatalogModule(loadedModules.includes('catalog'))
-
-      // Verifica se o módulo PDV está ativo
       setHasPDVModule(loadedModules.includes('pdv_caixa'))
-
-      // Verifica se o módulo pix está ativo (verifica tanto 'pix' quanto 'pixAutomatico')
       setHasPixModule(loadedModules.includes('pix') || loadedModules.includes('pixAutomatico'))
-
-      // Verifica se o módulo WhatsApp (qrcode) está ativo
       setHasWhatsAppModule(loadedModules.includes('qrcode'))
 
     } catch (err) {
@@ -527,461 +512,587 @@ export default function CompanyPanel() {
     <ErrorBoundary>
       <div className='dashboard'>
 
-      <aside className='sidebar'>
-
-        <div className='sidebar-header'>
-
-          <img
-            src={companyData.logo || 'https://placehold.co/100x100'}
-            alt='logo'
-            className='sidebar-logo'
+        {/* Backdrop para mobile */}
+        {isSidebarOpen && (
+          <div
+            className='sidebar-backdrop active'
+            onClick={() => setIsSidebarOpen(false)}
           />
-
-          <h1 className='sidebar-company'>
-            {companyData.displayName || 'Painel da Empresa'}
-          </h1>
-
-        </div>
-
-        <nav className='sidebar-menu'>
-
-          <button
-            className={`sidebar-item ${page === 'dashboard' ? 'active' : ''}`}
-            onClick={() => setPage('dashboard')}
-          >
-            <OverviewIcon size={18} />
-            <span>VISÃO GERAL</span>
-          </button>
-
-          <button
-            className={`sidebar-item ${page === 'orders' ? 'active' : ''}`}
-            onClick={() => setPage('orders')}
-          >
-            <ShoppingBagIcon size={18} />
-            <span>PEDIDOS</span>
-            {pendingOrders > 0 && (
-              <div className='sidebar-notify'>{pendingOrders}</div>
-            )}
-          </button>
-
-          <button
-            className={`sidebar-item ${page === 'appointments' ? 'active' : ''}`}
-            onClick={() => setPage('appointments')}
-          >
-            <ClipboardIcon size={18} />
-            <span>AGENDAMENTOS</span>
-            {pendingAppointments > 0 && (
-              <div className='sidebar-notify'>{pendingAppointments}</div>
-            )}
-          </button>
-
-          {hasCatalogModule && (
-            <button
-              className={`sidebar-item ${page === 'products' ? 'active' : ''}`}
-              onClick={() => setPage('products')}
-            >
-              <BoxIcon size={18} />
-            <span>PRODUTOS</span>
-            </button>
-          )}
-
-          {hasPDVModule && (
-            <button
-              className={`sidebar-item ${page === 'pdv' ? 'active' : ''}`}
-              onClick={() => setPage('pdv')}
-            >
-              <CreditCardIcon size={18} />
-            <span>PDV CAIXA</span>
-            </button>
-          )}
-
-          {hasBotAgendamentoModule && (
-
-            <button
-              className={`sidebar-item ${page === 'services' ? 'active' : ''}`}
-              onClick={() => setPage('services')}
-            >
-              <ScissorsIcon size={18} />
-            <span>SERVIÇOS</span>
-            </button>
-
-          )}
-
-
-          <button
-            className={`sidebar-item ${page === 'modules' ? 'active' : ''}`}
-            onClick={() => setPage('modules')}
-          >
-            <LayersIcon size={18} />
-            <span>PLANOS</span>
-          </button>
-
-          {hasOnlineBookingModule && (
-            <button
-              className={`sidebar-item ${page === 'online-booking' ? 'active' : ''}`}
-              onClick={() => setPage('online-booking')}
-            >
-              <CalendarIcon size={18} />
-            <span>WEB AGENDAMENTOS</span>
-            </button>
-          )}
-
-          {hasWebsiteModule && (
-            <>
-              <button
-                className={`sidebar-item ${page === 'website' ? 'active' : ''}`}
-                onClick={() => setPage('website')}
-              >
-                <GlobeIcon size={18} />
-            <span>WEB SITE</span>
-              </button>
-              <button
-                className={`sidebar-item ${page === 'coupons' ? 'active' : ''}`}
-                onClick={() => setPage('coupons')}
-              >
-                <ClipboardIcon size={18} />
-            <span>CUPONS</span>
-              </button>
-              <button
-                className={`sidebar-item ${page === 'messages' ? 'active' : ''}`}
-                onClick={() => setPage('messages')}
-              >
-                <MessageIcon size={18} />
-            <span>MENSAGENS</span>
-              </button>
-              <button
-                className={`sidebar-item ${page === 'whatsapp-chat' ? 'active' : ''}`}
-                onClick={() => setPage('whatsapp-chat')}
-              >
-                <WhatsAppIcon size={18} />
-            <span>WHATSAPP WEB</span>
-              </button>
-            </>
-          )}
-
-          {hasPixModule && (
-            <button
-              className={`sidebar-item ${page === 'mercadopago' ? 'active' : ''}`}
-              onClick={() => setPage('mercadopago')}
-            >
-              <CreditCardIcon size={18} />
-            <span>MERCADO PAGO</span>
-            </button>
-          )}
-
-          {hasWhatsAppModule && (
-            <button
-              className={`sidebar-item ${page === 'whatsapp-settings' ? 'active' : ''}`}
-              onClick={() => setPage('whatsapp-settings')}
-            >
-              <WhatsAppIcon size={18} />
-            <span>WHATSAPP</span>
-            </button>
-          )}
-
-
-          <button
-            className={`sidebar-item ${page === 'settings' ? 'active' : ''}`}
-            onClick={() => setPage('settings')}
-          >
-            <SettingsIcon size={18} />
-            <span>CONFIGURAÇÕES</span>
-          </button>
-
-          <button
-            className={`sidebar-item ${page === 'support' ? 'active' : ''}`}
-            onClick={() => setPage('support')}
-          >
-            <SupportIcon size={18} />
-            <span>SUPORTE</span>
-          </button>
-
-        </nav>
-
-        <button className='logout-button' onClick={logout}>
-          🚪 Sair
-        </button>
-
-      </aside>
-
-      <main className='content'>
-
-        {/* Header simples da empresa - aparece em todas as páginas */}
-        <div className='company-header-simple'>
-          <div className='company-header-left'>
-            <img
-              src={companyData.logo || 'https://placehold.co/80'}
-              alt='logo'
-              className='company-header-logo'
-            />
-            <div className='company-header-info'>
-              <h1>{companyData.displayName}</h1>
-              <p>@{companyId}</p>
-            </div>
-          </div>
-          <div className='company-header-status'>
-            <div className='status-dot'></div>
-            Online
-          </div>
-          
-          {/* Notification Bell Icon */}
-          <div 
-            className='header-icon-button'
-            onClick={() => setShowNotificationsModal(true)}
-            style={{ position: 'relative', cursor: 'pointer' }}
-          >
-            <FaBell size={24} color='#94a3b8' />
-            {unreadNotifications > 0 && (
-              <div className='header-badge'>
-                {unreadNotifications}
-              </div>
-            )}
-          </div>
-
-          {/* Global Chat Icon */}
-          {hasWebsiteModule && (
-            <div 
-              className='header-icon-button'
-              onClick={() => setShowMessagesModal(true)}
-              style={{ position: 'relative', cursor: 'pointer', marginLeft: '16px' }}
-            >
-              <FaComments size={24} color='#94a3b8' />
-              {unreadMessages > 0 && (
-                <div className='header-badge'>
-                  {unreadMessages}
-                </div>
-              )}
-            </div>
-          )}
-
-          <button
-            className={`manual-mode-toggle ${manualMode ? 'active' : ''}`}
-            onClick={() => {
-              setManualMode(!manualMode)
-              // TODO: Call API to enable/disable manual mode for all conversations
-            }}
-          >
-            {manualMode ? '🤖 Ativar Bot' : '👤 Atender Manualmente'}
-          </button>
-
-          <button
-            className="agent-config-button"
-            onClick={() => setShowAgentConfig(true)}
-            title="Configurar Agente de IA"
-          >
-            🤖 Configurar IA
-          </button>
-        </div>
-
-        {/* Subscription Banner */}
-        {subscriptionStatus && subscriptionStatus.isInTrial && (
-          <div style={{
-            background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.1) 0%, rgba(5, 150, 105, 0.1) 100%)',
-            border: '1px solid rgba(16, 185, 129, 0.3)',
-            borderRadius: '8px',
-            padding: '16px 24px',
-            margin: '0 20px 20px 20px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '16px'
-          }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-              <span style={{ fontSize: '32px' }}>🎁</span>
-              <div>
-                <h3 style={{ margin: 0, fontSize: '16px', fontWeight: '700', color: '#10b981' }}>
-                  Período de Teste Grátis
-                </h3>
-                <p style={{ margin: '4px 0 0 0', fontSize: '14px', color: '#6b7280' }}>
-                  Você tem {subscriptionStatus.trialDaysRemaining} dias restantes para testar todos os módulos!
-                </p>
-              </div>
-            </div>
-            <button
-              onClick={() => setPage('modules')}
-              style={{
-                padding: '10px 20px',
-                background: 'linear-gradient(135deg, #10b981, #059669)',
-                border: 'none',
-                borderRadius: '6px',
-                color: 'white',
-                fontSize: '14px',
-                fontWeight: '600',
-                cursor: 'pointer',
-                whiteSpace: 'nowrap'
-              }}
-            >
-              Ver Planos
-            </button>
-          </div>
         )}
 
-        {!subscriptionStatus?.hasSubscription && !subscriptionStatus?.isInTrial && (
-          <div style={{
-            background: 'linear-gradient(135deg, rgba(245, 158, 11, 0.1) 0%, rgba(217, 119, 6, 0.1) 100%)',
-            border: '1px solid rgba(245, 158, 11, 0.3)',
-            borderRadius: '8px',
-            padding: '16px 24px',
-            margin: '0 20px 20px 20px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '16px'
-          }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-              <span style={{ fontSize: '32px' }}>⚠️</span>
-              <div>
-                <h3 style={{ margin: 0, fontSize: '16px', fontWeight: '700', color: '#f59e0b' }}>
-                  Período de Teste Encerrado
-                </h3>
-                <p style={{ margin: '4px 0 0 0', fontSize: '14px', color: '#6b7280' }}>
-                  Assine um plano para continuar usando o KRYPTON
-                </p>
+        <aside className={`sidebar ${isSidebarOpen ? 'open' : ''}`}>
+
+          {/* Brand Header */}
+          <div className='sidebar-brand-header'>
+            <div className='sidebar-brand-left'>
+              <div className='sidebar-brand-logo'>
+                <div className='sidebar-brand-k'>K</div>
+              </div>
+              <div className='sidebar-brand-info'>
+                <span className='sidebar-brand-name'>KRYPTON</span>
+                <span className='sidebar-brand-badge'>OS</span>
               </div>
             </div>
             <button
-              onClick={() => setPage('modules')}
-              style={{
-                padding: '10px 20px',
-                background: 'linear-gradient(135deg, #f59e0b, #d97706)',
-                border: 'none',
-                borderRadius: '6px',
-                color: 'white',
-                fontSize: '14px',
-                fontWeight: '600',
-                cursor: 'pointer',
-                whiteSpace: 'nowrap'
-              }}
+              className='sidebar-close-button'
+              onClick={() => setIsSidebarOpen(false)}
+              aria-label='Fechar menu'
             >
-              Assinar Agora
+              <svg width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'>
+                <line x1='18' y1='6' x2='6' y2='18'></line>
+                <line x1='6' y1='6' x2='18' y2='18'></line>
+              </svg>
             </button>
           </div>
-        )}
 
-        {page === 'dashboard' && <Dashboard companyId={companyId} pendingOrders={pendingOrders} />}
-        {page === 'orders' && <Orders companyId={companyId} onNotification={addNotification} />}
-        {page === 'appointments' && <Appointments companyId={companyId} onNotification={addNotification} onPendingCountChange={setPendingAppointments} />}
-        {page === 'products' && <Products />}
-        {page === 'services' && <Services />}
-        {page === 'settings' && <Settings onUpdate={loadCompanyData} onNotification={addNotification} />}
-        {page === 'support' && <Support />}
-        {page === 'modules' && <Modules companyId={companyId} onUpdate={loadModules} isReadOnly={false} />}
-        {page === 'website' && <Website />}
-        {page === 'coupons' && <Coupons />}
-        {page === 'messages' && <Messages companyId={companyId} />}
-        {page === 'whatsapp-chat' && <WhatsAppChat companyId={companyId} />}
-        {page === 'online-booking' && <OnlineBooking />}
-        {page === 'mercadopago' && <MercadoPago companyId={companyId} />}
-        {page === 'pdv' && <PDVConfig />}
-        {page === 'qrcode' && <CompanyQRCode companyId={companyId} />}
-        {page === 'whatsapp-settings' && <WhatsAppSettings />}
-
-      </main>
-
-      {/* Notifications Modal */}
-      {showNotificationsModal && (
-        <div className='modal-overlay' onClick={() => setShowNotificationsModal(false)}>
-          <div 
-            className='modal-content notifications-modal' 
-            onClick={e => e.stopPropagation()}
-            style={{
-              position: notificationModalPosition.x === null && notificationModalPosition.y === null ? 'relative' : 'absolute',
-              left: notificationModalPosition.x !== null ? `${notificationModalPosition.x}px` : 'auto',
-              top: notificationModalPosition.y !== null ? `${notificationModalPosition.y}px` : 'auto',
-              transform: notificationModalPosition.x === null && notificationModalPosition.y === null ? 'none' : 'none',
-              cursor: isDraggingNotification ? 'grabbing' : 'default'
-            }}
-          >
-            <div 
-              className='modal-header'
-              style={{ 
-                cursor: isDraggingNotification ? 'grabbing' : 'grab',
-                userSelect: 'none'
-              }}
-              onMouseDown={handleNotificationMouseDown}
-            >
-              <h2>🔔 Notificações</h2>
-              <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-                {notifications.filter(n => !n.read).length > 0 && (
-                  <button 
-                    className='mark-all-read-btn'
-                    onClick={markAllNotificationsAsRead}
-                  >
-                    Marcar todas como lidas
-                  </button>
-                )}
-                <button className='modal-close' onClick={() => setShowNotificationsModal(false)}>×</button>
-              </div>
-            </div>
-            <div className='modal-body'>
-              {notifications.length === 0 ? (
-                <div className='empty-state'>
-                  <span style={{ fontSize: '48px' }}>🔔</span>
-                  <p>Nenhuma notificação</p>
-                </div>
+          {/* Card do Perfil da Loja */}
+          <div className='sidebar-profile-card' onClick={() => handleNavigate('settings')}>
+            <div className='sidebar-profile-avatar'>
+              {companyData.logo ? (
+                <img
+                  src={companyData.logo}
+                  alt='logo'
+                  className='sidebar-profile-img'
+                />
               ) : (
-                notifications.map(notification => (
-                  <div 
-                    key={notification.id} 
-                    className={`notification-item ${notification.read ? 'read' : 'unread'}`}
-                    onClick={() => markNotificationAsRead(notification.id)}
-                  >
-                    <div className='notification-icon'>
-                      {notification.type === 'order' && '🛒'}
-                      {notification.type === 'appointment' && '📅'}
-                      {notification.type === 'profile' && '👤'}
-                      {notification.type === 'message' && '💬'}
-                      {notification.type === 'rating' && '⭐'}
-                      {!notification.type && '📢'}
-                    </div>
-                    <div className='notification-content'>
-                      <div className='notification-title'>{notification.title}</div>
-                      <div className='notification-message'>{notification.message}</div>
-                      <div className='notification-time'>
-                        {new Date(notification.timestamp).toLocaleString('pt-BR')}
-                      </div>
-                    </div>
-                    <button 
-                      className='notification-remove'
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        removeNotification(notification.id)
-                      }}
-                    >
-                      🗑️
-                    </button>
-                  </div>
-                ))
+                <div className='sidebar-profile-placeholder'>
+                  <span className='sidebar-profile-placeholder-top'>Loja</span>
+                  <span className='sidebar-profile-placeholder-bottom'>Premium</span>
+                </div>
+              )}
+              <div className='sidebar-profile-dot'></div>
+            </div>
+            <div className='sidebar-profile-info'>
+              <p className='sidebar-profile-name'>{companyData.displayName || 'Empresa'}</p>
+              <div className='sidebar-profile-meta'>
+                <span className='sidebar-profile-username'>@{companyId}</span>
+                <span className='sidebar-profile-separator'>•</span>
+                <span className={`sidebar-profile-badge ${subscriptionStatus?.isInTrial ? 'trial' : 'pro'}`}>
+                  {subscriptionStatus?.isInTrial ? 'Trial' : 'Pro'}
+                </span>
+              </div>
+            </div>
+            <div className='sidebar-profile-chevron'>
+              <svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'>
+                <path d='m7 15 5 5 5-5'/>
+                <path d='m7 9 5-5 5 5'/>
+              </svg>
+            </div>
+          </div>
+
+          {/* Navegação Principal */}
+          <nav className='sidebar-nav'>
+
+            {/* Seção: Gestão & Operação */}
+            <div className='sidebar-section'>
+              <p className='sidebar-section-title'>Gestão & Operação</p>
+
+              <button
+                className={`sidebar-nav-item ${page === 'dashboard' ? 'active' : ''}`}
+                onClick={() => handleNavigate('dashboard')}
+              >
+                <span className='sidebar-nav-indicator'></span>
+                <span className='sidebar-nav-icon'><OverviewIcon size={18} /></span>
+                <span className='sidebar-nav-text'>Visão Geral</span>
+              </button>
+
+              <button
+                className={`sidebar-nav-item ${page === 'orders' ? 'active' : ''}`}
+                onClick={() => handleNavigate('orders')}
+              >
+                <span className='sidebar-nav-indicator'></span>
+                <span className='sidebar-nav-icon'><ShoppingBagIcon size={18} /></span>
+                <span className='sidebar-nav-text'>Pedidos</span>
+                {pendingOrders > 0 && (
+                  <span className='sidebar-nav-badge'>{pendingOrders}</span>
+                )}
+              </button>
+
+              <button
+                className={`sidebar-nav-item ${page === 'appointments' ? 'active' : ''}`}
+                onClick={() => handleNavigate('appointments')}
+              >
+                <span className='sidebar-nav-indicator'></span>
+                <span className='sidebar-nav-icon'><ClipboardIcon size={18} /></span>
+                <span className='sidebar-nav-text'>Agendamentos</span>
+                {pendingAppointments > 0 && (
+                  <span className='sidebar-nav-badge'>{pendingAppointments}</span>
+                )}
+              </button>
+
+              {hasCatalogModule && (
+                <button
+                  className={`sidebar-nav-item ${page === 'products' ? 'active' : ''}`}
+                  onClick={() => handleNavigate('products')}
+                >
+                  <span className='sidebar-nav-indicator'></span>
+                  <span className='sidebar-nav-icon'><BoxIcon size={18} /></span>
+                  <span className='sidebar-nav-text'>Produtos</span>
+                </button>
+              )}
+
+              {hasPDVModule && (
+                <button
+                  className={`sidebar-nav-item ${page === 'pdv' ? 'active' : ''}`}
+                  onClick={() => handleNavigate('pdv')}
+                >
+                  <span className='sidebar-nav-indicator'></span>
+                  <span className='sidebar-nav-icon'><CreditCardIcon size={18} /></span>
+                  <span className='sidebar-nav-text'>PDV Caixa</span>
+                </button>
+              )}
+
+              {hasBotAgendamentoModule && (
+                <button
+                  className={`sidebar-nav-item ${page === 'services' ? 'active' : ''}`}
+                  onClick={() => handleNavigate('services')}
+                >
+                  <span className='sidebar-nav-indicator'></span>
+                  <span className='sidebar-nav-icon'><ScissorsIcon size={18} /></span>
+                  <span className='sidebar-nav-text'>Serviços</span>
+                </button>
               )}
             </div>
-          </div>
-        </div>
-      )}
 
-      {/* Global Messages Modal */}
-      {showMessagesModal && (
-        <div className='modal-overlay' onClick={() => setShowMessagesModal(false)}>
-          <div className='modal-content messages-global-modal' onClick={e => e.stopPropagation()}>
-            <div className='modal-header'>
-              <h2>💬 Mensagens Globais</h2>
-              <button className='modal-close' onClick={() => setShowMessagesModal(false)}>×</button>
+            {/* Seção: Canais & Assinatura */}
+            <div className='sidebar-section'>
+              <p className='sidebar-section-title'>Canais & Assinatura</p>
+
+              {hasWebsiteModule && (
+                <button
+                  className={`sidebar-nav-item ${page === 'website' ? 'active' : ''}`}
+                  onClick={() => handleNavigate('website')}
+                >
+                  <span className='sidebar-nav-indicator'></span>
+                  <span className='sidebar-nav-icon'><GlobeIcon size={18} /></span>
+                  <span className='sidebar-nav-text'>Web Site</span>
+                  <span className='sidebar-nav-dot' title='Site publicado'></span>
+                </button>
+              )}
+
+              {hasWebsiteModule && (
+                <button
+                  className={`sidebar-nav-item ${page === 'coupons' ? 'active' : ''}`}
+                  onClick={() => handleNavigate('coupons')}
+                >
+                  <span className='sidebar-nav-indicator'></span>
+                  <span className='sidebar-nav-icon'><ClipboardIcon size={18} /></span>
+                  <span className='sidebar-nav-text'>Cupons</span>
+                </button>
+              )}
+
+              {hasWebsiteModule && (
+                <button
+                  className={`sidebar-nav-item ${page === 'messages' ? 'active' : ''}`}
+                  onClick={() => handleNavigate('messages')}
+                >
+                  <span className='sidebar-nav-indicator'></span>
+                  <span className='sidebar-nav-icon'><MessageIcon size={18} /></span>
+                  <span className='sidebar-nav-text'>Mensagens</span>
+                  {unreadMessages > 0 && (
+                    <span className='sidebar-nav-badge'>{unreadMessages}</span>
+                  )}
+                </button>
+              )}
+
+              {hasWebsiteModule && (
+                <button
+                  className={`sidebar-nav-item ${page === 'whatsapp-chat' ? 'active' : ''}`}
+                  onClick={() => handleNavigate('whatsapp-chat')}
+                >
+                  <span className='sidebar-nav-indicator'></span>
+                  <span className='sidebar-nav-icon'><WhatsAppIcon size={18} /></span>
+                  <span className='sidebar-nav-text'>WhatsApp Web</span>
+                </button>
+              )}
+
+              {hasWebsiteModule && (
+                <button
+                  className={`sidebar-nav-item ${page === 'bot-grupos' ? 'active' : ''}`}
+                  onClick={() => handleNavigate('bot-grupos')}
+                >
+                  <span className='sidebar-nav-indicator'></span>
+                  <span className='sidebar-nav-icon'>🤖</span>
+                  <span className='sidebar-nav-text'>Bot Grupos</span>
+                </button>
+              )}
+
+              <button
+                className={`sidebar-nav-item ${page === 'modules' ? 'active' : ''}`}
+                onClick={() => handleNavigate('modules')}
+              >
+                <span className='sidebar-nav-indicator'></span>
+                <span className='sidebar-nav-icon'><LayersIcon size={18} /></span>
+                <span className='sidebar-nav-text'>Planos</span>
+                {subscriptionStatus?.isInTrial && (
+                  <span className='sidebar-nav-upgrade'>Upgrade</span>
+                )}
+              </button>
+
+              {hasOnlineBookingModule && (
+                <button
+                  className={`sidebar-nav-item ${page === 'online-booking' ? 'active' : ''}`}
+                  onClick={() => handleNavigate('online-booking')}
+                >
+                  <span className='sidebar-nav-indicator'></span>
+                  <span className='sidebar-nav-icon'><CalendarIcon size={18} /></span>
+                  <span className='sidebar-nav-text'>Web Agendamentos</span>
+                </button>
+              )}
+
+              {hasPixModule && (
+                <button
+                  className={`sidebar-nav-item ${page === 'mercadopago' ? 'active' : ''}`}
+                  onClick={() => handleNavigate('mercadopago')}
+                >
+                  <span className='sidebar-nav-indicator'></span>
+                  <span className='sidebar-nav-icon'><CreditCardIcon size={18} /></span>
+                  <span className='sidebar-nav-text'>Mercado Pago</span>
+                </button>
+              )}
+
+              {hasWhatsAppModule && (
+                <button
+                  className={`sidebar-nav-item ${page === 'whatsapp-settings' ? 'active' : ''}`}
+                  onClick={() => handleNavigate('whatsapp-settings')}
+                >
+                  <span className='sidebar-nav-indicator'></span>
+                  <span className='sidebar-nav-icon'><WhatsAppIcon size={18} /></span>
+                  <span className='sidebar-nav-text'>WhatsApp</span>
+                </button>
+              )}
             </div>
-            <div className='modal-body'>
-              <Messages companyId={companyId} />
+
+          </nav>
+
+          {/* Rodapé da Sidebar */}
+          <div className='sidebar-footer'>
+            <button
+              className={`sidebar-footer-item ${page === 'settings' ? 'active' : ''}`}
+              onClick={() => handleNavigate('settings')}
+            >
+              <span className='sidebar-footer-icon'><SettingsIcon size={18} /></span>
+              <span className='sidebar-footer-text'>Configurações</span>
+            </button>
+
+            <button
+              className={`sidebar-footer-item ${page === 'support' ? 'active' : ''}`}
+              onClick={() => handleNavigate('support')}
+            >
+              <span className='sidebar-footer-icon'><SupportIcon size={18} /></span>
+              <span className='sidebar-footer-text'>Suporte</span>
+            </button>
+
+            <button
+              className='sidebar-footer-item sidebar-footer-logout'
+              onClick={logout}
+            >
+              <span className='sidebar-footer-icon'>
+                <svg width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'>
+                  <path d='M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4'/>
+                  <polyline points='16 17 21 12 16 7'/>
+                  <line x1='21' x2='9' y1='12' y2='12'/>
+                </svg>
+              </span>
+              <span className='sidebar-footer-text'>Sair</span>
+            </button>
+          </div>
+
+        </aside>
+
+        <main className='content'>
+
+          {/* Header simples da empresa - aparece em todas as páginas */}
+          <div className='company-header-simple'>
+            <div className='company-header-left'>
+              <button
+                className='mobile-menu-button'
+                onClick={() => setIsSidebarOpen(true)}
+                aria-label='Abrir menu'
+              >
+                <svg width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'>
+                  <line x1='3' y1='12' x2='21' y2='12'></line>
+                  <line x1='3' y1='6' x2='21' y2='6'></line>
+                  <line x1='3' y1='18' x2='21' y2='18'></line>
+                </svg>
+              </button>
+              <img
+                src={companyData.logo || 'https://placehold.co/80'}
+                alt='logo'
+                className='company-header-logo'
+              />
+              <div className='company-header-info'>
+                <h1>{companyData.displayName}</h1>
+                <p>@{companyId}</p>
+              </div>
+            </div>
+
+            <div className='company-header-actions'>
+              <div className='company-header-status'>
+                <div className='status-dot'></div>
+                Online
+              </div>
+
+              {/* Notification Bell Icon */}
+              <div
+                className='header-icon-button'
+                onClick={() => setShowNotificationsModal(true)}
+                title='Notificações'
+              >
+                <FaBell size={18} color='#64748b' />
+                {unreadNotifications > 0 && (
+                  <div className='notification-badge'>
+                    {unreadNotifications}
+                  </div>
+                )}
+              </div>
+
+              {/* Global Chat Icon */}
+              {hasWebsiteModule && (
+                <div
+                  className='header-icon-button'
+                  onClick={() => setShowMessagesModal(true)}
+                  title='Mensagens Globais'
+                >
+                  <FaComments size={18} color='#64748b' />
+                  {unreadMessages > 0 && (
+                    <div className='notification-badge'>
+                      {unreadMessages}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <button
+                className={`manual-mode-toggle ${manualMode ? 'active' : ''}`}
+                onClick={() => {
+                  setManualMode(!manualMode)
+                }}
+              >
+                {manualMode ? '🤖 Ativar Bot' : '👤 Atender Manualmente'}
+              </button>
+
+              <button
+                className="agent-config-button"
+                onClick={() => setShowAgentConfig(true)}
+                title="Configurar Agente de IA"
+              >
+                🤖 Configurar IA
+              </button>
             </div>
           </div>
+
+          {/* Barra Rápida Mobile (acesso ao Bot/Manual e Configurar IA no celular) */}
+          <div className='mobile-quick-bar'>
+            <button
+              className={`mobile-quick-btn ${manualMode ? 'active' : ''}`}
+              onClick={() => setManualMode(!manualMode)}
+            >
+              {manualMode ? '🤖 Ativar Bot' : '👤 Manual'}
+            </button>
+            <button
+              className='mobile-quick-btn primary'
+              onClick={() => setShowAgentConfig(true)}
+            >
+              🤖 Configurar IA
+            </button>
+          </div>
+
+          {/* Subscription Banner */}
+          {subscriptionStatus && subscriptionStatus.isInTrial && (
+            <div className='subscription-banner trial'>
+              <div className='subscription-banner-left'>
+                <span className='subscription-banner-icon'>🎁</span>
+                <div>
+                  <h3>Período de Teste Grátis</h3>
+                  <p>
+                    Você tem {subscriptionStatus.trialDaysRemaining} dias restantes para testar todos os módulos!
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => handleNavigate('modules')}
+                className='subscription-banner-btn trial'
+              >
+                Ver Planos
+              </button>
+            </div>
+          )}
+
+          {!subscriptionStatus?.hasSubscription && !subscriptionStatus?.isInTrial && (
+            <div className='subscription-banner expired'>
+              <div className='subscription-banner-left'>
+                <span className='subscription-banner-icon'>⚠️</span>
+                <div>
+                  <h3>Período de Teste Encerrado</h3>
+                  <p>
+                    Assine um plano para continuar usando o KRYPTON
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => handleNavigate('modules')}
+                className='subscription-banner-btn expired'
+              >
+                Assinar Agora
+              </button>
+            </div>
+          )}
+
+          {page === 'dashboard' && <Dashboard companyId={companyId} pendingOrders={pendingOrders} />}
+          {page === 'orders' && <Orders companyId={companyId} onNotification={addNotification} />}
+          {page === 'appointments' && <Appointments companyId={companyId} onNotification={addNotification} onPendingCountChange={setPendingAppointments} />}
+          {page === 'products' && <Products />}
+          {page === 'services' && <Services />}
+          {page === 'settings' && <Settings onUpdate={loadCompanyData} onNotification={addNotification} />}
+          {page === 'support' && <Support />}
+          {page === 'modules' && <Modules companyId={companyId} onUpdate={loadModules} isReadOnly={false} />}
+          {page === 'website' && <Website />}
+          {page === 'coupons' && <Coupons />}
+          {page === 'messages' && <Messages companyId={companyId} />}
+          {page === 'whatsapp-chat' && <WhatsAppChat companyId={companyId} />}
+          {page === 'bot-grupos' && <BotGrupos />}
+          {page === 'online-booking' && <OnlineBooking />}
+          {page === 'mercadopago' && <MercadoPago companyId={companyId} />}
+          {page === 'pdv' && <PDVConfig />}
+          {page === 'qrcode' && <CompanyQRCode companyId={companyId} />}
+          {page === 'whatsapp-settings' && <WhatsAppSettings />}
+
+        </main>
+
+        {/* Notifications Modal */}
+        {/* Notifications Modal */}
+{/* Notifications Modal */}
+{showNotificationsModal && (
+  <div className='modal-overlay' onClick={() => setShowNotificationsModal(false)}>
+    <div
+      className='modal-content notifications-modal krypton-notif-modal'
+      onClick={e => e.stopPropagation()}
+      style={{
+        position: notificationModalPosition.x === null && notificationModalPosition.y === null ? 'relative' : 'absolute',
+        left: notificationModalPosition.x !== null ? `${notificationModalPosition.x}px` : 'auto',
+        top: notificationModalPosition.y !== null ? `${notificationModalPosition.y}px` : 'auto',
+        cursor: isDraggingNotification ? 'grabbing' : 'default'
+      }}
+    >
+      <div
+        className='modal-header krypton-notif-header'
+        style={{
+          cursor: isDraggingNotification ? 'grabbing' : 'grab',
+          userSelect: 'none'
+        }}
+        onMouseDown={handleNotificationMouseDown}
+      >
+        <div className='modal-header-title-wrap krypton-notif-title-wrap'>
+          <h2>Notificações</h2>
+          {unreadNotifications > 0 && (
+            <span className='notifications-count-pill krypton-notif-pill'>
+              {unreadNotifications}
+            </span>
+          )}
         </div>
-      )}
 
-      {/* Agent Config Modal */}
-      {showAgentConfig && (
-        <AgentConfig
-          companyId={companyId}
-          onClose={() => setShowAgentConfig(false)}
-        />
-      )}
+        <div className='modal-header-actions krypton-notif-header-actions'>
+          {notifications.filter(n => !n.read).length > 0 && (
+            <button
+              type='button'
+              className='mark-all-read-btn krypton-notif-mark-all'
+              onClick={markAllNotificationsAsRead}
+            >
+              ✓ Marcar todas
+            </button>
+          )}
+          <button
+            type='button'
+            className='modal-close krypton-notif-close'
+            onClick={() => setShowNotificationsModal(false)}
+            aria-label='Fechar notificações'
+          >
+            ✕
+          </button>
+        </div>
+      </div>
 
+      <div className='modal-body krypton-notif-body'>
+        {notifications.length === 0 ? (
+          <div className='empty-state krypton-notif-empty'>
+            <div className='empty-state-icon krypton-notif-empty-icon'>🔔</div>
+            <p>Tudo em dia por aqui!</p>
+            <span>Nenhuma notificação nova no momento.</span>
+          </div>
+        ) : (
+          notifications.map(notification => (
+            <div
+              key={notification.id}
+              className={`notification-item krypton-notif-item ${notification.read ? 'read' : 'unread'}`}
+              onClick={() => markNotificationAsRead(notification.id)}
+            >
+              <div className={`notification-icon krypton-notif-icon type-${notification.type || 'default'}`}>
+                {notification.type === 'order' && '🛒'}
+                {notification.type === 'appointment' && '📅'}
+                {notification.type === 'profile' && '👤'}
+                {notification.type === 'message' && '💬'}
+                {notification.type === 'rating' && '⭐'}
+                {!notification.type && '📢'}
+              </div>
+
+              <div className='notification-content krypton-notif-content'>
+                <div className='notification-title-row krypton-notif-title-row'>
+                  <span className='notification-title krypton-notif-title'>{notification.title}</span>
+                  {!notification.read && <span className='notification-unread-dot krypton-notif-dot' />}
+                </div>
+                <div className='notification-message krypton-notif-message'>{notification.message}</div>
+                <div className='notification-time krypton-notif-time'>
+                  {new Date(notification.timestamp).toLocaleString('pt-BR')}
+                </div>
+              </div>
+
+              <button
+                type='button'
+                className='notification-remove krypton-notif-remove'
+                title='Remover notificação'
+                onClick={(e) => {
+                  e.stopPropagation()
+                  removeNotification(notification.id)
+                }}
+              >
+                <svg width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'>
+                  <polyline points='3 6 5 6 21 6'></polyline>
+                  <path d='M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2'></path>
+                </svg>
+              </button>
+            </div>
+          ))
+        )}
+      </div>
     </div>
+  </div>
+)}
+
+        {/* Global Messages Modal */}
+        {showMessagesModal && (
+          <div className='modal-overlay' onClick={() => setShowMessagesModal(false)}>
+            <div className='modal-content messages-global-modal' onClick={e => e.stopPropagation()}>
+              <div className='modal-header'>
+                <h2>💬 Mensagens Globais</h2>
+                <button className='modal-close' onClick={() => setShowMessagesModal(false)}>×</button>
+              </div>
+              <div className='modal-body'>
+                <Messages companyId={companyId} />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Agent Config Modal */}
+        {showAgentConfig && (
+          <AgentConfig
+            companyId={companyId}
+            onClose={() => setShowAgentConfig(false)}
+          />
+        )}
+
+      </div>
     </ErrorBoundary>
   )
 }

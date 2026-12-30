@@ -469,7 +469,7 @@ router.post('/register/verify', async (req, res) => {
     fs.mkdirSync(tenantPath, { recursive: true })
     
     // Criar config.json com módulos de teste grátis (2 dias)
-    const allModules = ['assistant', 'delivery', 'scheduling', 'catalog', 'pdv_caixa', 'qrcode', 'pix', 'webagendamento', 'website']
+    const allModules = ['assistant', 'delivery', 'scheduling', 'catalog', 'pdv_caixa', 'qrcode', 'pix', 'webagendamento', 'website', 'botGrupos']
     const trialEndDate = new Date()
     trialEndDate.setDate(trialEndDate.getDate() + 2) // 2 dias de teste grátis
 
