@@ -1,32 +1,88 @@
 /* =========================================
-   PDV LOGIN PAGE
+   PDV LOGIN PAGE - KRYPTON OS GLASS UI
 ========================================= */
 
+:root {
+  --pdv-bg: #070b14;
+  --pdv-surface: rgba(15, 23, 42, 0.88);
+  --pdv-input-bg: rgba(2, 6, 23, 0.72);
+  --pdv-border: rgba(148, 163, 184, 0.16);
+  --pdv-border-focus: rgba(59, 130, 246, 0.85);
+  --pdv-text: #f8fafc;
+  --pdv-text-secondary: #94a3b8;
+  --pdv-text-muted: #64748b;
+  --pdv-blue: #3b82f6;
+  --pdv-purple: #8b5cf6;
+  --pdv-danger-bg: rgba(239, 68, 68, 0.14);
+  --pdv-danger-border: rgba(239, 68, 68, 0.38);
+  --pdv-danger-text: #fca5a5;
+}
+
 .pdv-login-container {
-  min-height: 100vh;
+  position: relative;
+  min-height: 100dvh;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
-  padding: 20px;
+  background:
+    radial-gradient(circle at 20% 20%, rgba(59, 130, 246, 0.16), transparent 44%),
+    radial-gradient(circle at 80% 80%, rgba(139, 92, 246, 0.16), transparent 44%),
+    var(--pdv-bg);
+  padding: 24px;
+  overflow: hidden;
+  box-sizing: border-box;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.pdv-login-container *,
+.pdv-login-container *::before,
+.pdv-login-container *::after {
+  box-sizing: border-box;
+}
+
+.pdv-login-glow {
+  position: absolute;
+  width: 360px;
+  height: 360px;
+  border-radius: 999px;
+  filter: blur(100px);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.pdv-login-glow-left {
+  top: -90px;
+  left: -90px;
+  background: rgba(59, 130, 246, 0.18);
+}
+
+.pdv-login-glow-right {
+  bottom: -90px;
+  right: -90px;
+  background: rgba(139, 92, 246, 0.18);
 }
 
 .pdv-login-card {
+  position: relative;
+  z-index: 1;
   width: 100%;
-  max-width: 450px;
-  background: rgba(255, 255, 255, 0.05);
-  backdrop-filter: blur(20px);
+  max-width: 420px;
+  background: var(--pdv-surface);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
   border-radius: 24px;
-  padding: 48px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow: 0 25px 50px rgba(0, 0, 0, 0.3);
-  animation: slideUp 0.5s ease-out;
+  padding: 36px 32px;
+  border: 1px solid var(--pdv-border);
+  box-shadow:
+    0 28px 65px -18px rgba(0, 0, 0, 0.75),
+    0 0 0 1px rgba(99, 102, 241, 0.1);
+  animation: pdvSlideUp 0.38s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-@keyframes slideUp {
+@keyframes pdvSlideUp {
   from {
     opacity: 0;
-    transform: translateY(30px);
+    transform: translateY(16px);
   }
   to {
     opacity: 1;
@@ -36,52 +92,64 @@
 
 .pdv-login-header {
   text-align: center;
-  margin-bottom: 40px;
+  margin-bottom: 26px;
 }
 
 .pdv-logo {
-  width: 80px;
-  height: 80px;
-  background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
-  border-radius: 20px;
+  width: 68px;
+  height: 68px;
+  background: linear-gradient(135deg, var(--pdv-blue) 0%, var(--pdv-purple) 100%);
+  border-radius: 18px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 40px;
-  margin: 0 auto 24px;
-  box-shadow: 0 8px 25px rgba(59, 130, 246, 0.4);
+  font-size: 32px;
+  margin: 0 auto 18px;
+  box-shadow: 0 14px 32px rgba(79, 70, 229, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.18);
 }
 
 .pdv-login-header h1 {
-  color: white;
-  font-size: 32px;
+  font-size: 26px;
   font-weight: 800;
-  margin-bottom: 8px;
-  background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+  letter-spacing: -0.02em;
+  margin: 0 0 8px;
+  background: linear-gradient(135deg, #60a5fa 0%, #ff0808 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
 }
 
 .pdv-login-header p {
-  color: #94a3b8;
-  font-size: 16px;
+  color: var(--pdv-text-secondary);
+  font-size: 14px;
+  margin: 0;
+  line-height: 1.45;
 }
 
 .pdv-login-form {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 18px;
 }
 
 .pdv-error {
-  padding: 14px 16px;
-  background: rgba(239, 68, 68, 0.2);
-  border: 1px solid rgba(239, 68, 68, 0.3);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  background: var(--pdv-danger-bg);
+  border: 1px solid var(--pdv-danger-border);
   border-radius: 12px;
-  color: #ef4444;
-  font-size: 14px;
+  color: var(--pdv-danger-text);
+  font-size: 13px;
   font-weight: 600;
+  line-height: 1.4;
+}
+
+.pdv-error-icon {
+  flex-shrink: 0;
+  font-size: 15px;
 }
 
 .form-group {
@@ -91,63 +159,162 @@
 }
 
 .form-group label {
-  color: #090909;
-  font-size: 14px;
+  color: #e2e8f0;
+  font-size: 13px;
   font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.input-shell {
+  position: relative;
+  display: flex;
+  align-items: center;
 }
 
 .form-group input {
-  padding: 16px 20px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  width: 100%;
+  height: 48px;
+  padding: 0 16px;
+  background: var(--pdv-input-bg);
+  border: 1px solid var(--pdv-border);
   border-radius: 12px;
-  color: white;
-  font-size: 16px;
-  transition: all 0.3s ease;
+  color: var(--pdv-text);
+  font-size: 14.5px;
+  font-family: inherit;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+.input-shell.has-toggle input {
+  padding-right: 46px;
 }
 
 .form-group input:focus {
   outline: none;
-  border-color: #3b82f6;
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+  border-color: var(--pdv-border-focus);
+  background: rgba(15, 23, 42, 0.92);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
 }
 
 .form-group input::placeholder {
-  color: #64748b;
+  color: var(--pdv-text-muted);
+}
+
+.form-group input:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.toggle-password-btn {
+  all: unset;
+  box-sizing: border-box;
+  position: absolute;
+  right: 8px;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  color: var(--pdv-text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.toggle-password-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--pdv-text);
+}
+
+.toggle-password-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .login-button {
-  padding: 18px 24px;
-  background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
-  color: white;
-  border: none;
+  all: unset;
+  box-sizing: border-box;
+  width: 100%;
+  height: 50px;
+  padding: 0 22px;
+  background: linear-gradient(135deg, var(--pdv-blue) 0%, var(--pdv-purple) 100%);
+  color: #ffffff;
   border-radius: 12px;
-  font-size: 18px;
+  font-size: 15px;
   font-weight: 700;
   cursor: pointer;
-  transition: all 0.3s ease;
-  margin-top: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 4px;
+  box-shadow: 0 12px 28px rgba(79, 70, 229, 0.36);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
 }
 
-.login-button:hover {
+.login-button:hover:not(:disabled) {
   transform: translateY(-2px);
-  box-shadow: 0 8px 25px rgba(59, 130, 246, 0.4);
+  filter: brightness(1.06);
+  box-shadow: 0 16px 34px rgba(79, 70, 229, 0.46);
+}
+
+.login-button:active:not(:disabled) {
+  transform: translateY(0);
 }
 
 .login-button:disabled {
-  opacity: 0.5;
+  opacity: 0.55;
   cursor: not-allowed;
   transform: none;
+  box-shadow: none;
+}
+
+.btn-spinner {
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #ffffff;
+  animation: pdvSpin 0.7s linear infinite;
+}
+
+@keyframes pdvSpin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .pdv-login-footer {
-  margin-top: 30px;
+  margin-top: 24px;
   text-align: center;
-  padding-top: 30px;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  padding-top: 18px;
+  border-top: 1px solid rgba(148, 163, 184, 0.12);
 }
 
 .pdv-login-footer p {
-  color: #64748b;
-  font-size: 14px;
+  color: var(--pdv-text-muted);
+  font-size: 12.5px;
+  margin: 0;
+}
+
+@media (max-width: 480px) {
+  .pdv-login-container {
+    padding: 16px;
+  }
+
+  .pdv-login-card {
+    padding: 28px 20px;
+    border-radius: 20px;
+  }
+
+  .pdv-login-header h1 {
+    font-size: 22px;
+  }
+
+  .pdv-logo {
+    width: 60px;
+    height: 60px;
+    font-size: 28px;
+    border-radius: 16px;
+  }
 }

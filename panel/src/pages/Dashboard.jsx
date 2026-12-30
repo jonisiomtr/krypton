@@ -13,6 +13,8 @@ import api from '../services/api'
 
 import '../styles/painelAdmin/dashboard.css'
 
+import AdminChat from './panel/AdminChat'
+
 import {
   EyeIcon,
   EditIcon,
@@ -40,6 +42,7 @@ export default function Dashboard() {
 
   const [companies, setCompanies] = useState([])
   const [suspendedAccounts, setSuspendedAccounts] = useState([])
+  const [activeTab, setActiveTab] = useState('dashboard') // 'dashboard' ou 'chat'
 
   const navigate = useNavigate()
 
@@ -340,8 +343,8 @@ export default function Dashboard() {
           </div>
 
           <nav className='menu'>
-            <button><DashboardIcon size={20} /> Dashboard</button>
-            <button><BuildingIcon size={20} /> Empresas</button>
+            <button onClick={() => setActiveTab('dashboard')} className={activeTab === 'dashboard' ? 'active' : ''}><DashboardIcon size={20} /> Dashboard</button>
+            <button onClick={() => setActiveTab('chat')} className={activeTab === 'chat' ? 'active' : ''}><BuildingIcon size={20} /> Chat</button>
             <button><PackageIcon size={20} /> Pedidos</button>
             <button><CalendarIcon size={20} /> Agendamentos</button>
             <button onClick={whatsapp}><WhatsAppIcon size={20} /> WhatsApp</button>
@@ -354,7 +357,10 @@ export default function Dashboard() {
       </aside>
 
       <main className='content'>
-
+        {activeTab === 'chat' ? (
+          <AdminChat companies={companies} />
+        ) : (
+          <>
         <div className='topbar'>
           <h1>Dashboard</h1>
           <p>Bem-vindo 🚀</p>
@@ -381,6 +387,8 @@ export default function Dashboard() {
 
         <div className='companies-box'>
 
+
+
           <div className='companies-header'>
             <h2>Empresas</h2>
 
@@ -390,155 +398,177 @@ export default function Dashboard() {
           </div>
 
           {companies.map(company => (
+  <div
+    className='company-item'
+    key={company.id}
+  >
+    <div className='company-main-info'>
+      <div className='company-left'>
+        <div className='company-avatar'>
+          <svg
+            width={24}
+            height={24}
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <rect x="3" y="4" width="18" height="16" rx="2" />
+            <line x1="3" y1="10" x2="21" y2="10" />
+            <line x1="9" y1="10" x2="9" y2="20" />
+            <line x1="15" y1="10" x2="15" y2="20" />
+          </svg>
+        </div>
+
+        <div className='company-info'>
+          <div className='company-badges'>
             <div
-              className='company-item'
-              key={company.id}
+              className={`company-status-badge ${
+                company.status === 'pending'
+                  ? 'pending'
+                  : company.status !== 'online'
+                    ? 'offline'
+                    : ''
+              }`}
             >
-              <div className='company-main-info'>
-                <div className='company-left'>
-                  <div className='company-avatar'>
-                    <BuildingIcon size={28} />
-                  </div>
-                  <div className='company-info'>
-                    <div className='company-status-badge'>
-                      {company.status === 'online'
-                        ? <span><span className='status-dot online'></span> Online</span>
-                        : company.status === 'pending'
-                          ? <span><span className='status-dot pending'></span> QR Pendente</span>
-                          : <span><span className='status-dot offline'></span> Offline</span>}
-                    </div>
-                    <h3>{company.name || company.id}</h3>
-                    <p>ID: {company.id}</p>
-                  </div>
-                </div>
-
-                <div className='company-actions'>
-                  <button
-                    className='action-button view-button'
-                    onClick={() => {
-                      localStorage.setItem('selectedCompany', company.id)
-                      navigate(`/company/${company.id}`)
-                    }}
-                  >
-                    <EyeIcon size={16} /> Ver
-                  </button>
-                  <button
-                    className='action-button edit-button'
-                    onClick={() => openEditModal(company)}
-                  >
-                    <EditIcon size={16} /> Editar
-                  </button>
-                  {company.status === 'suspended' ? (
-                    <button
-                      className='action-button reactivate-button'
-                      onClick={() => reactivateAccount(company.id)}
-                    >
-                      <RefreshCwIcon size={16} /> Reativar
-                    </button>
-                  ) : (
-                    <button
-                      className='action-button suspend-button'
-                      onClick={() => suspendAccount(company.id)}
-                    >
-                      <BanIcon size={16} /> Suspender
-                    </button>
-                  )}
-                  <button
-                    className='action-button delete-button'
-                    onClick={() => openDeleteModal(company)}
-                  >
-                    <TrashIcon size={16} /> Apagar
-                  </button>
-                </div>
-              </div>
-
-              <div className='company-details'>
-                <div className='detail-card'>
-                  <div className='detail-icon-wrapper'>
-                    <UserIcon size={20} className='detail-icon' />
-                  </div>
-                  <div className='detail-content'>
-                    <span className='detail-label'>Nome da Empresa</span>
-                    <span className='detail-value'>{company.name || '—'}</span>
-                  </div>
-                </div>
-
-                <div className='detail-card'>
-                  <div className='detail-icon-wrapper'>
-                    <LockIcon size={20} className='detail-icon' />
-                  </div>
-                  <div className='detail-content'>
-                    <span className='detail-label'>Senha</span>
-                    <span className='detail-value password-hidden'>••••••••</span>
-                  </div>
-                </div>
-
-                <div className='detail-card'>
-                  <div className='detail-icon-wrapper'>
-                    <PhoneIcon size={20} className='detail-icon' />
-                  </div>
-                  <div className='detail-content'>
-                    <span className='detail-label'>WhatsApp Admin</span>
-                    <span className='detail-value'>{formatWhatsApp(company.adminNumber)}</span>
-                  </div>
-                </div>
-
-                <div className='detail-card'>
-                  <div className='detail-icon-wrapper'>
-                    <KeyIcon size={20} className='detail-icon' />
-                  </div>
-                  <div className='detail-content'>
-                    <span className='detail-label'>Chave PIX</span>
-                    <span className='detail-value'>{company.pixKey || '—'}</span>
-                  </div>
-                </div>
-
-                <div className='detail-card'>
-                  <div className='detail-icon-wrapper'>
-                    <Building2Icon size={20} className='detail-icon' />
-                  </div>
-                  <div className='detail-content'>
-                    <span className='detail-label'>Titular PIX</span>
-                    <span className='detail-value'>{company.pixHolder || '—'}</span>
-                  </div>
-                </div>
-              </div>
-
-              {company.status === 'pending' && (
-                <div className='company-qr-preview'>
-                  <span className='qr-label'>WhatsApp</span>
-                  {company.qr ? (
-                    <div className='qr-container'>
-                      <img
-                        src={company.qr}
-                        alt="QR"
-                        className='qr-preview-image'
-                      />
-                      <span className='qr-status connecting'>
-                        <span className='pulse-dot'></span>
-                        Conectando
-                      </span>
-                    </div>
-                  ) : (
-                    <div className='qr-loading'>
-                      <span className='pulse-dot'></span>
-                      Gerando QR Code
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {company.status === 'online' && (
-                <div className='company-qr-preview connected'>
-                  <span className='qr-label'>WhatsApp</span>
-                  <div className='qr-connected'>
-                    <span className='connected-icon'><CheckCircleIcon size={18} /></span>
-                    <span className='connected-text'>Conectado</span>
-                  </div>
-                </div>
+              {company.status === 'online' ? (
+                <span><span className='status-dot online'></span> Online</span>
+              ) : company.status === 'pending' ? (
+                <span><span className='status-dot pending'></span> QR Pendente</span>
+              ) : (
+                <span><span className='status-dot offline'></span> Offline</span>
               )}
             </div>
-          ))}
+
+            {(company.trialDays || company.trialDays === 0) && (
+              <div className='trial-badge'>
+                <CalendarIcon size={12} />
+                Teste: {company.trialDays || 0} dias
+              </div>
+            )}
+          </div>
+
+          <h3>{company.name || company.id}</h3>
+          <p>ID: {company.id}</p>
+        </div>
+      </div>
+
+      <div className='company-actions'>
+        <button
+          className='action-button view-button'
+          onClick={() => {
+            localStorage.setItem('selectedCompany', company.id)
+            navigate(`/company/${company.id}`)
+          }}
+        >
+          <EyeIcon size={16} /> Ver
+        </button>
+
+        <button
+          className='action-button edit-button'
+          onClick={() => openEditModal(company)}
+        >
+          <EditIcon size={16} /> Editar
+        </button>
+
+        {company.status === 'suspended' ? (
+          <button
+            className='action-button reactivate-button'
+            onClick={() => reactivateAccount(company.id)}
+          >
+            <RefreshCwIcon size={16} /> Reativar
+          </button>
+        ) : (
+          <button
+            className='action-button suspend-button'
+            onClick={() => suspendAccount(company.id)}
+          >
+            <BanIcon size={16} /> Suspender
+          </button>
+        )}
+
+        <button
+          className='action-button delete-button'
+          onClick={() => openDeleteModal(company)}
+        >
+          <TrashIcon size={16} /> Apagar
+        </button>
+      </div>
+    </div>
+
+    {company.status === 'pending' && (
+      <div className='company-qr-preview'>
+        <div className='qr-container'>
+          <div className='qr-connecting-status'>
+            <div className='qr-spinner'></div>
+            <span className='qr-status'>Conectando...</span>
+          </div>
+          {company.qr && (
+            <div className='qr-preview-image'>
+              <img
+                src={company.qr}
+                alt="QR"
+                style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+              />
+            </div>
+          )}
+        </div>
+      </div>
+    )}
+
+    {company.status === 'online' && (
+      <div className='company-qr-preview connected'>
+        <div className='whatsapp-status-box'>
+          <div className='whatsapp-status-main'>
+           
+            <div className='qr-connected'>
+             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
+                    <path d="M9.5 9.5c.3 1.5 1.8 3.2 3.5 3.8l1.2-1.2c.3-.3.8-.3 1.1 0l1.2 1.2c.3.3.3.8 0 1.1-.8.8-2 1.2-3.2.8-2.6-.8-4.7-2.9-5.5-5.5-.4-1.2 0-2.4.8-3.2.3-.3.8-.3 1.1 0l1.2 1.2c.3.3.3.8 0 1.1l-1.4.7z"></path>
+                  </svg>
+              Conectado
+            </div>
+          </div>
+          {company.whatsappAdmin && (
+            <div className='whatsapp-admin'>
+              <UserIcon size={14} />
+              <span>WhatsApp admin</span>
+            </div>
+          )}
+        </div>
+      </div>
+    )}
+
+    {(company.pixKey || company.pixHolder) && (
+      <div className='company-financial-info'>
+        {company.pixKey && (
+          <div className='financial-item'>
+            <svg
+              width={16}
+              height={16}
+              viewBox="0 0 24 24"
+              fill="currentColor"
+              className="pix-diamond-icon"
+            >
+              <path d="M12 2L22 12L12 22L2 12L12 2Z" />
+            </svg>
+            <span className='financial-label'>Chave PIX:</span>
+            <span className='financial-value'>{company.pixKey}</span>
+          </div>
+        )}
+        {company.pixHolder && (
+          <div className='financial-item'>
+            <UserIcon size={16} />
+            <span className='financial-label'>Titular:</span>
+            <span className='financial-value'>{company.pixHolder}</span>
+          </div>
+        )}
+      </div>
+    )}
+  </div>
+))}
 
         </div>
 
@@ -775,6 +805,8 @@ export default function Dashboard() {
 
             </div>
           </div>
+        )}
+        </>
         )}
 
       </main>

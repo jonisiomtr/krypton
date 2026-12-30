@@ -103,6 +103,8 @@ router.get('/:companyId', async (req, res) => {
       currency: 'BRL',
       email: siteConfig.email || companyConfig.email || '',
       phone: siteConfig.phone || companyConfig.phone || '',
+      theme: siteConfig.theme || 'light',
+      active: siteConfig.active !== false,
       hours: siteConfig.hours || {
         domingo: { open: null, close: null },
         segunda: { open: '09:00', close: '22:00' },
@@ -111,6 +113,11 @@ router.get('/:companyId', async (req, res) => {
         quinta: { open: '09:00', close: '22:00' },
         sexta: { open: '09:00', close: '22:00' },
         sabado: { open: '09:00', close: '20:00' }
+      },
+      paymentMethods: siteConfig.paymentMethods || {
+        cash: true,
+        creditCard: true,
+        pix: true
       }
     };
 

@@ -1,0 +1,19 @@
+{
+  "botName": "Bot Krypton",
+  "botImage": "",
+  "prefix": "/",
+  "owners": [
+    "559191873356@s.whatsapp.net"
+  ],
+  "premiumUsers": [],
+  "status": true,
+  "customMessages": {
+    "menuHeader": "🤖 *MENU DO BOT*",
+    "menuFooter": "© 2026 Bot Krypton - Powered by KRYPTON SaaS",
+    "welcomeMessage": "👋 Bem-vindo ao grupo, {user}!",
+    "goodbyeMessage": "👋 Até logo, {user}!",
+    "onlyAdminMsg": "⚠️ Este comando é apenas para administradores!",
+    "onlyOwnerMsg": "⚠️ Este comando é apenas para donos do bot!",
+    "onlyPremiumMsg": "⚠️ Este comando é apenas para usuários VIP!"
+  }
+}

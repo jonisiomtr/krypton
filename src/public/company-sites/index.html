@@ -4,13 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="description" content="" id="page-description" />
-  <title id="page-title">raiane conteudos</title>
+  <title id="page-title">web-site</title>
+  <link rel="icon" id="page-favicon" href="" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css" integrity="sha512-1ycn6IcaQQ40/MKBW2W4Rhis/DbILU74C1vSrLJxCq57o941Ym01SwNsOMqvEBFlcgUa6xLiPY/NS5R+E6ztJQ==" crossorigin="anonymous" referrerpolicy="no-referrer" />
   <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style-dark.css" id="dark-mode-stylesheet" disabled />
   <style>
     :root {
       --padrao: var(--primary-color, #FF8000);
@@ -199,7 +201,7 @@
     <a href="#catalogo"><i class="fas fa-utensils"></i><span>Pedidos</span></a>
     <a href="#promocoes"><i class="fas fa-tag"></i><span>Promos</span></a>
     <a href="#" id="bottomCart"><i class="fas fa-shopping-bag"></i><span>Sacola</span></a>
-    <a href="#"><i class="fas fa-user"></i><span>Perfil</span></a>
+    <a href="#" id="bottomProfile"><i class="fas fa-user"></i><span>Perfil</span></a>
   </nav>
 
   <div class="cart-overlay" id="cartOverlay"></div>
@@ -253,7 +255,7 @@
   <div class="popup" id="productModal" role="dialog" aria-modal="true" aria-labelledby="productModalTitle">
     <div class="popup-content">
       <div class="popup-header">
-        <img id="productModalImage" src="assets/placeholder.svg" alt="" />
+        <img id="productModalImage" src="assets/logo.png" alt="" />
         <button class="details-back" id="closeProductModal" type="button" aria-label="Voltar"><i class="fas fa-arrow-left"></i></button>
         <span class="details-product-promotion hidden" id="productModalPromo"></span>
       </div>
@@ -375,6 +377,36 @@
 
           <div class="checkout-footer">
             <button class="confirm-order-button" id="confirmOrder" type="button">Confirmar pedido</button>
+          </div>
+        </div>
+
+        <div id="checkoutPixView" class="pix-payment-view hidden">
+          <div class="pix-header">
+            <i class="fas fa-qrcode"></i>
+            <h2>Pagamento via Pix</h2>
+          </div>
+          <div class="pix-content">
+            <div class="pix-amount">
+              <span>Valor a pagar:</span>
+              <strong id="pixAmount">R$ 0,00</strong>
+            </div>
+            <div class="pix-qr-container" id="pixQrContainer">
+              <img id="pixQrImage" src="" alt="QR Code Pix" />
+            </div>
+            <div class="pix-copy-section">
+              <label>Pix Copia e Cola:</label>
+              <div class="pix-copy-wrapper">
+                <input type="text" id="pixCopyPaste" readonly />
+                <button type="button" id="copyPixButton">
+                  <i class="fas fa-copy"></i> Copiar
+                </button>
+              </div>
+            </div>
+            <p class="pix-instruction">Escaneie o QR Code ou use o Pix Copia e Cola para pagar</p>
+            <p class="pix-status" id="pixStatus" style="margin-top: 12px; font-size: 14px; color: #64748b;">Aguardando pagamento...</p>
+          </div>
+          <div class="pix-footer">
+            <button class="pix-back-button" id="backToCheckout" type="button">Voltar</button>
           </div>
         </div>
 

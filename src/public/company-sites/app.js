@@ -11,11 +11,30 @@
   const ORDERS_KEY = `krypton.orders.${companyId}.v1`;
   const MIN_ORDER = Number(store.minimumOrder || 10);
 
+  // Obter formas de pagamento habilitadas da configuração
+  function getEnabledPaymentMethods() {
+    const paymentMethods = store.paymentMethods || {};
+    return {
+      cash: paymentMethods.cash !== false, // default true
+      creditCard: paymentMethods.creditCard !== false, // default true
+      pix: paymentMethods.pix !== false // default true
+    };
+  }
+
+  // Obter o primeiro método de pagamento habilitado como padrão
+  function getDefaultPaymentMethod() {
+    const enabled = getEnabledPaymentMethods();
+    if (enabled.pix) return 'pix';
+    if (enabled.creditCard) return 'card';
+    if (enabled.cash) return 'cash';
+    return 'pix'; // fallback
+  }
+
   const state = {
     items: [],
     coupon: null,
     orderType: store.hasDelivery !== false ? 'delivery' : 'pickup',
-    paymentMethod: 'pix',
+    paymentMethod: getDefaultPaymentMethod(),
     activeCategory: 'all',
     search: ''
   };
@@ -53,7 +72,7 @@
     if (!img) return;
     img.onerror = () => {
       img.onerror = null;
-      img.src = 'assets/placeholder.svg';
+      img.src = 'assets/logo.png';
     };
   }
 
@@ -65,7 +84,20 @@
       if (Array.isArray(saved.items)) state.items = saved.items.filter((item) => item && productById(item.productId));
       if (saved.coupon) state.coupon = saved.coupon;
       if (saved.orderType === 'pickup') state.orderType = 'pickup';
-      if (saved.paymentMethod) state.paymentMethod = saved.paymentMethod;
+      if (saved.paymentMethod) {
+        const enabled = getEnabledPaymentMethods();
+        // Verificar se o método salvo ainda está habilitado
+        if (saved.paymentMethod === 'pix' && enabled.pix) {
+          state.paymentMethod = 'pix';
+        } else if (saved.paymentMethod === 'card' && enabled.creditCard) {
+          state.paymentMethod = 'card';
+        } else if (saved.paymentMethod === 'cash' && enabled.cash) {
+          state.paymentMethod = 'cash';
+        } else {
+          // Se o método salvo não estiver habilitado, usar o padrão
+          state.paymentMethod = getDefaultPaymentMethod();
+        }
+      }
     } catch (error) {
       state.items = [];
       state.coupon = null;
@@ -544,22 +576,20 @@
   }
 
   function priceHtml(product) {
-    const current = money(product.price);
-    const old = product.oldPrice && product.oldPrice > product.price ? `<span class="old-price-more-request">${money(product.oldPrice)}</span>` : '';
-    const off = product.discountPercent ? `<span class="price-off">-${Number(product.discountPercent)}%</span>` : '';
-    return `${current}${old}${off}`;
+    const current = product.discountPrice && product.discountPrice < product.price ? money(product.discountPrice) : money(product.price);
+    const old = product.discountPrice && product.discountPrice < product.price ? `<span class="old-price-more-request">${money(product.price)}</span>` : '';
+    const off = product.discountPercent && product.discountPercent > 0 ? `<span class="price-off">-${Number(product.discountPercent)}%</span>` : '';
+    return `${old}${current}${off}`;
   }
 
   function productCard(product) {
     const badgeQty = state.items.filter((item) => String(item.productId) === String(product.id)).reduce((sum, item) => sum + Number(item.quantity || 0), 0);
-    const promo = product.discountPercent ? `<span class="product-promotion">-${Number(product.discountPercent)}%</span>` : '';
     const description = esc(product.description || '');
     const name = esc(product.name);
 
     return `
       <article class="products" data-product-id="${esc(product.id)}" role="button" tabindex="0" aria-label="Abrir ${name}">
-        ${promo}
-        <img class="product-image" src="${esc(product.image || 'assets/placeholder.svg')}" alt="${esc(product.name)}" loading="lazy" decoding="async" />
+        <img class="product-image" src="${esc(product.image || 'assets/logo.png')}" alt="${esc(product.name)}" loading="lazy" decoding="async" />
         <div class="product-info">
           <p class="product-name"><span class="product-name__text">${name}</span></p>
           <p class="product-description">${description}</p>
@@ -668,7 +698,7 @@
     } else {
       els.cartItems.innerHTML = state.items.map((line) => `
         <div class="cart-item" data-key="${esc(line.key)}">
-          <img class="item-image" src="${esc(line.image || 'assets/placeholder.svg')}" alt="${esc(line.name)}" loading="lazy" />
+          <img class="item-image" src="${esc(line.image || 'assets/logo.png')}" alt="${esc(line.name)}" loading="lazy" />
           <div class="item-info">
             <div class="item-main">
               <span class="item-name">${esc(line.name)}</span>
@@ -1125,7 +1155,7 @@
     const product = productById(modalState.productId);
     if (!product) return;
 
-    els.productModalImage.src = product.image || 'assets/placeholder.svg';
+    els.productModalImage.src = product.image || 'assets/logo.png';
     imageFallback(els.productModalImage);
     els.productModalTitle.textContent = product.name;
     els.productModalDescription.textContent = product.description || '';
@@ -1172,7 +1202,7 @@
         if (line.observation) meta.push(`Obs: ${line.observation}`);
         return `
           <div class="order-item">
-            <img src="${esc(line.image || 'assets/placeholder.svg')}" alt="${esc(line.name)}" loading="lazy" />
+            <img src="${esc(line.image || 'assets/logo.png')}" alt="${esc(line.name)}" loading="lazy" />
             <div class="order-item__info">
               <div class="order-item__name">${esc(line.name)}</div>
               <div class="order-item__meta">Qtd: ${Number(line.quantity)} · ${esc(meta.join(' · ') || 'Sem adicionais')}</div>
@@ -1193,9 +1223,33 @@
       input.checked = input.value === state.orderType;
       input.closest('.option-card').classList.toggle('selected', input.checked);
     });
+
+    // Filtrar formas de pagamento baseado na configuração
+    const enabled = getEnabledPaymentMethods();
     document.querySelectorAll('#paymentMethods input').forEach((input) => {
-      input.checked = input.value === state.paymentMethod;
-      input.closest('.option-card').classList.toggle('selected', input.checked);
+      const method = input.value;
+      const isEnabled = method === 'pix' ? enabled.pix :
+                       method === 'card' ? enabled.creditCard :
+                       method === 'cash' ? enabled.cash : false;
+
+      // Esconder se não estiver habilitado
+      const optionCard = input.closest('.option-card');
+      if (optionCard) {
+        optionCard.style.display = isEnabled ? '' : 'none';
+      }
+
+      // Se estiver habilitado, marcar como selecionado se for o método atual
+      if (isEnabled) {
+        input.checked = input.value === state.paymentMethod;
+        if (optionCard) {
+          optionCard.classList.toggle('selected', input.checked);
+        }
+      } else {
+        input.checked = false;
+        if (optionCard) {
+          optionCard.classList.remove('selected');
+        }
+      }
     });
 
     const hasDelivery = window.STORE_DATA?.store?.hasDelivery !== false;
@@ -1340,6 +1394,257 @@
     els.checkoutError.classList.add('visible');
   }
 
+  // =========================
+  // FUNÇÕES DE PAGAMENTO PIX
+  // =========================
+  
+  let pixPaymentId = null;
+  let pixPollingInterval = null;
+
+  async function generatePixCharge() {
+    const total = cartTotal();
+    
+    try {
+      console.log('💰 Gerando cobrança Pix:', { companyId, total });
+      
+      const response = await fetch(`/api/mercadopago/website/charge?companyId=${companyId}&valor=${total}&emailPagador=example@gmail.com`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json'
+        }
+      });
+
+      const result = await response.json();
+      console.log('✅ Resposta Pix:', result);
+
+      if (!response.ok) {
+        throw new Error(result.error || 'Erro ao gerar cobrança Pix');
+      }
+
+      // Salvar o ID do pagamento para polling
+      pixPaymentId = result.payment.id;
+      console.log('📝 ID do pagamento salvo para polling:', pixPaymentId);
+
+      // Mostrar QR Code e Pix Copia e Cola
+      showPixPayment(result.payment);
+
+      // Iniciar polling do status
+      startPixPolling();
+    } catch (error) {
+      console.error('❌ Erro ao gerar cobrança Pix:', error, companyId);
+      setCheckoutError(error.message || 'Erro ao gerar cobrança Pix. Tente novamente.');
+    }
+  }
+
+  function startPixPolling() {
+    // Parar polling anterior se existir
+    if (pixPollingInterval) {
+      clearInterval(pixPollingInterval);
+    }
+
+    console.log('🚀 Iniciando polling para pagamento ID:', pixPaymentId);
+
+    // Verificar status a cada 3 segundos
+    pixPollingInterval = setInterval(async () => {
+      try {
+        console.log('🔄 Verificando status do pagamento:', { paymentId: pixPaymentId, companyId });
+        
+        const response = await fetch(`/api/mercadopago/website/status/${pixPaymentId}?companyId=${companyId}`, {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json'
+          }
+        });
+
+        const result = await response.json();
+        console.log('✅ Status do Pix:', result);
+
+        if (result.success && result.payment && result.payment.status) {
+          const status = result.payment.status.toUpperCase();
+
+          if (status === 'PAGO' || status === 'APROVADO' || status === 'CONCLUIDO') {
+            // Pagamento confirmado - parar polling e atualizar UI
+            clearInterval(pixPollingInterval);
+            pixPollingInterval = null;
+
+            console.log('✅ Pix pago! Atualizando UI...');
+
+            // Atualizar UI para mostrar sucesso
+            els.pixStatus.textContent = '✅ Pagamento efetuado com sucesso! Processando pedido...';
+            els.pixStatus.style.color = '#10b981';
+
+            // Atualizar dados do pagamento
+            state.pixPayment = result.payment;
+
+            // Chamar confirmPixPayment automaticamente após mostrar mensagem
+            setTimeout(() => {
+              confirmPixPayment(result.payment);
+            }, 1500);
+          } else if (status === 'CANCELADO' || status === 'EXPIRADO') {
+            // Pagamento cancelado ou expirado
+            clearInterval(pixPollingInterval);
+            pixPollingInterval = null;
+            
+            els.pixStatus.textContent = 'Pagamento expirado ou cancelado';
+            els.pixStatus.style.color = '#ef4444';
+            
+            setTimeout(() => {
+              hidePixPayment();
+            }, 3000);
+          }
+        }
+      } catch (error) {
+        console.error('❌ Erro ao verificar status Pix:', error);
+      }
+    }, 3000); // 3 segundos
+  }
+
+  function stopPixPolling() {
+    if (pixPollingInterval) {
+      clearInterval(pixPollingInterval);
+      pixPollingInterval = null;
+    }
+  }
+
+  function showPixPayment(paymentData) {
+    // Atualizar valor
+    els.pixAmount.textContent = formatCurrency(paymentData.valor);
+    
+    // Mostrar QR Code
+    if (paymentData.qrCodeBase64) {
+      els.pixQrImage.src = `data:image/png;base64,${paymentData.qrCodeBase64}`;
+    }
+    
+    // Mostrar Pix Copia e Cola
+    if (paymentData.qrCodeString) {
+      els.pixCopyPaste.value = paymentData.qrCodeString;
+    }
+    
+    // Salvar dados do pagamento para usar ao confirmar
+    state.pixPayment = paymentData;
+    
+    // Trocar views
+    els.checkoutFormView.classList.add('hidden');
+    els.checkoutPixView.classList.remove('hidden');
+  }
+
+  function hidePixPayment() {
+    // Parar polling do Pix
+    stopPixPolling();
+    
+    els.checkoutPixView.classList.add('hidden');
+    els.checkoutFormView.classList.remove('hidden');
+  }
+
+  async function confirmPixPayment(paymentData = null) {
+    // Voltar para o fluxo normal de checkout com o pagamento Pix já feito
+    const name = els.checkoutName.value.trim();
+    const phone = els.checkoutPhone.value.trim();
+    const cpf = els.checkoutCpf.value.replace(/\D/g, '');
+    const address = els.checkoutAddress.value.trim();
+    const needsChange = els.needsChange?.checked || false;
+    const changeAmount = els.changeAmount?.value || 0;
+
+    const hasDelivery = window.STORE_DATA?.store?.hasDelivery !== false;
+    
+    // Usar paymentData passado ou state.pixPayment
+    const pixData = paymentData || state.pixPayment;
+    
+    const orderData = {
+      customerName: name,
+      customerPhone: phone,
+      customerCpf: cpf,
+      address: hasDelivery && state.orderType === 'delivery' ? address : '',
+      orderType: state.orderType,
+      paymentMethod: 'pix',
+      needsChange: needsChange,
+      changeAmount: Number(changeAmount),
+      items: state.items,
+      subtotal: cartSubtotal(),
+      deliveryFee: cartDelivery(),
+      discount: cartDiscount(),
+      total: cartTotal(),
+      observation: state.items.map(item => item.observation).filter(Boolean).join(' | '),
+      couponCode: state.coupon ? state.coupon.code : null,
+      couponType: state.coupon ? state.coupon.type : null,
+      couponValue: state.coupon ? state.coupon.value : null,
+      pixPaymentId: pixData?.id,
+      pixQrCode: pixData?.qrCodeString
+    };
+
+    try {
+      console.log('Enviando pedido com Pix:', orderData);
+      const response = await fetch(`/api/orders/${companyId}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(orderData)
+      });
+
+      const result = await response.json();
+      console.log('Resposta do servidor:', result);
+
+      if (!response.ok) {
+        throw new Error(result.error || 'Erro ao criar pedido');
+      }
+
+      const orderNumber = `#${String(result.id).slice(-6)}`;
+      state.items = [];
+      state.coupon = null;
+      state.pixPayment = null;
+      persist();
+      updateAll();
+
+      const order = {
+        id: result.id,
+        customerName: orderData.customerName,
+        customerPhone: orderData.customerPhone,
+        customerCpf: orderData.customerCpf,
+        address: orderData.address,
+        orderType: orderData.orderType,
+        paymentMethod: orderData.paymentMethod,
+        needsChange: orderData.needsChange,
+        changeAmount: orderData.changeAmount,
+        items: orderData.items,
+        subtotal: orderData.subtotal,
+        deliveryFee: orderData.deliveryFee,
+        discount: orderData.discount,
+        total: orderData.total,
+        observation: orderData.observation,
+        status: 'pending',
+        createdAt: new Date().toISOString(),
+        pixPaymentId: orderData.pixPaymentId,
+        pixQrCode: orderData.pixQrCode
+      };
+      addOrder(order);
+
+      if (customerData) {
+        await saveOrderToBackend(order);
+      }
+
+      els.checkoutModal.classList.remove('active');
+      document.body.classList.remove('modal-open');
+
+      showToast('Pedido gerado com sucesso!', `Seu pedido ${orderNumber} foi registrado.`, 'success', 3000);
+
+      setTimeout(() => {
+        openOrders();
+      }, 500);
+    } catch (error) {
+      console.error('Erro ao confirmar pedido Pix:', error);
+      setCheckoutError(error.message || 'Erro ao confirmar pedido. Tente novamente.');
+    }
+  }
+
+  function copyPixCode() {
+    if (els.pixCopyPaste.value) {
+      els.pixCopyPaste.select();
+      document.execCommand('copy');
+      showToast('Copiado!', 'Código Pix copiado para a área de transferência', 'success', 2000);
+    }
+  }
+
   async function confirmOrder() {
     const name = els.checkoutName.value.trim();
     const phone = els.checkoutPhone.value.trim();
@@ -1360,7 +1665,13 @@
     if (cpf && cpf.length !== 11) return setCheckoutError('CPF inválido. Use 11 dígitos ou deixe em branco.');
     if (!phone && state.orderType === 'delivery') return setCheckoutError('Informe um telefone/WhatsApp para contato.');
 
-    // Preparar dados do pedido
+    // Se for Pix, gerar cobrança e mostrar QR Code
+    if (state.paymentMethod === 'pix') {
+      await generatePixCharge();
+      return;
+    }
+
+    // Preparar dados do pedido (outros métodos)
     const orderData = {
       customerName: name,
       customerPhone: phone,
@@ -1811,6 +2122,14 @@
     els.checkoutModal.addEventListener('click', (event) => {
       if (event.target === els.checkoutModal) closeCheckout(true);
     });
+    
+    // Event listeners Pix
+    if (els.backToCheckout) {
+      els.backToCheckout.addEventListener('click', hidePixPayment);
+    }
+    if (els.copyPixButton) {
+      els.copyPixButton.addEventListener('click', copyPixCode);
+    }
 
     document.addEventListener('keydown', (event) => {
       if (event.key !== 'Escape') return;
@@ -1830,7 +2149,7 @@
       'productModalImage', 'productModalTitle', 'productModalDescription', 'productModalPrice',
       'productModalPromo', 'productModalOptions', 'modalQtyMinus', 'modalQtyPlus', 'modalQtyValue',
       'productObservation', 'productModalTotal', 'addToCartButton', 'closeProductModal',
-      'checkoutModal', 'checkoutFormView', 'checkoutSuccessView', 'checkoutItems', 'checkoutSubtotal',
+      'checkoutModal', 'checkoutFormView', 'checkoutSuccessView', 'checkoutPixView', 'checkoutItems', 'checkoutSubtotal',
       'checkoutDelivery', 'checkoutDiscount', 'checkoutTotal', 'orderTypeGroup', 'paymentMethods',
       'addressBlock', 'checkoutError', 'checkoutName', 'checkoutPhone', 'checkoutCpf', 'checkoutAddress',
       'needsChange', 'changeAmount', 'changeSection',
@@ -1848,7 +2167,8 @@
       'orderDetailsRatingSection', 'orderDetailsRatingStars', 'orderDetailsRatingComment', 'submitOrderRating',
       'orderDetailsRatingDisplay', 'orderDetailsRatingDisplayStars', 'orderDetailsRatingDisplayComment',
       'profileAvatar', 'profileName', 'profilePhone', 'profileCashback',
-      'editName', 'editPhone', 'editEmail', 'editCpf', 'editBirthdate'
+      'editName', 'editPhone', 'editEmail', 'editCpf', 'editBirthdate',
+      'pixAmount', 'pixQrContainer', 'pixQrImage', 'pixCopyPaste', 'copyPixButton', 'backToCheckout', 'pixStatus'
     ].forEach((id) => {
       els[id] = document.getElementById(id);
     });
@@ -1910,6 +2230,60 @@
     // Aplicar cor principal
     if (store.primaryColor) {
       document.documentElement.style.setProperty('--primary-color', store.primaryColor);
+    }
+
+    // Aplicar tema (claro/escuro)
+    const darkModeStylesheet = document.getElementById('dark-mode-stylesheet');
+    if (store.theme === 'dark') {
+      if (darkModeStylesheet) {
+        darkModeStylesheet.disabled = false;
+      }
+    } else {
+      if (darkModeStylesheet) {
+        darkModeStylesheet.disabled = true;
+      }
+    }
+
+    // Verificar se o site está ativo
+    if (store.active === false) {
+      // Criar overlay de site inativo
+      const existingOverlay = document.getElementById('site-inactive-overlay');
+      if (!existingOverlay) {
+        const overlay = document.createElement('div');
+        overlay.id = 'site-inactive-overlay';
+        overlay.style.cssText = `
+          position: fixed;
+          top: 0;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          background: rgba(0, 0, 0, 0.9);
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          z-index: 9999;
+          color: white;
+          text-align: center;
+          padding: 20px;
+        `;
+        overlay.innerHTML = `
+          <div style="font-size: 64px; margin-bottom: 20px;">⚠️</div>
+          <h2 style="font-size: 24px; margin-bottom: 10px;">Site Temporariamente Pausado</h2>
+          <p style="font-size: 16px; opacity: 0.8;">O site foi pausado pelo "ADM"</p>
+          <p style="font-size: 16px; opacity: 0.8;">Volte outro momento 😢</p>
+          <p style="font-size: 16px; opacity: 0.8;">Sem visitantes por enquanto 🎃</p>
+           
+        `;
+        document.body.appendChild(overlay);
+      }
+      return; // Não continuar carregando o site
+    } else {
+      // Remover overlay se existir
+      const existingOverlay = document.getElementById('site-inactive-overlay');
+      if (existingOverlay) {
+        existingOverlay.remove();
+      }
     }
 
     // Aplicar tempo de delivery
@@ -2165,6 +2539,13 @@
     return `(${numbers.slice(0, 2)}) ${numbers.slice(2, 7)}-${numbers.slice(7, 11)}`;
   }
 
+  function formatCurrency(value) {
+    return new Intl.NumberFormat('pt-BR', {
+      style: 'currency',
+      currency: 'BRL'
+    }).format(value);
+  }
+
   async function saveCustomerData(data) {
     try {
       const response = await fetch(`/api/orders/customers/${companyId}`, {
@@ -2188,10 +2569,19 @@
 
   function updateLoginButton() {
     const loginButton = document.querySelector('.login-button');
+    const bottomProfileSpan = document.querySelector('#bottomProfile span');
+    
     if (customerData && customerData.name) {
-      loginButton.textContent = `Olá, ${customerData.name.split(' ')[0]}`;
+      const firstName = customerData.name.split(' ')[0];
+      loginButton.textContent = `Olá, ${firstName}`;
+      if (bottomProfileSpan) {
+        bottomProfileSpan.textContent = firstName;
+      }
     } else {
       loginButton.textContent = 'Fazer Login';
+      if (bottomProfileSpan) {
+        bottomProfileSpan.textContent = 'Perfil';
+      }
     }
   }
 
@@ -2326,6 +2716,13 @@
     console.log('✅ Event listener de login adicionado');
   } else {
     console.error('❌ Botão de login não encontrado');
+  }
+
+  // Event listener para botão Perfil na bottom nav
+  const bottomProfile = document.getElementById('bottomProfile');
+  if (bottomProfile) {
+    bottomProfile.addEventListener('click', openCustomerLogin);
+    console.log('✅ Event listener de perfil adicionado');
   }
   
   // Usar getElementById direto para garantir que os elementos existem
@@ -2780,6 +3177,18 @@
 
     const year = document.getElementById('year');
     if (year) year.textContent = new Date().getFullYear();
+
+    // Atualizar título da página com o nome da loja ou "web-site" como padrão
+    const pageTitle = document.getElementById('page-title');
+    if (pageTitle) {
+      pageTitle.textContent = store.name || 'web-site';
+    }
+
+    // Atualizar favicon com a logo da empresa, se configurada
+    const pageFavicon = document.getElementById('page-favicon');
+    if (pageFavicon && store.logo) {
+      pageFavicon.href = store.logo;
+    }
   }
   
   // Carregar cupons do backend

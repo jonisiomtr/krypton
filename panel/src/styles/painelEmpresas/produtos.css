@@ -99,10 +99,9 @@
 
   width:100%;
 
-  display:grid;
+  display:flex;
 
-  grid-template-columns:
-    repeat(auto-fit,minmax(220px,1fr));
+  flex-direction:column;
 
   gap:18px;
 
@@ -199,7 +198,8 @@
 ========================================= */
 
 .service-form-card input,
-.service-form-card textarea{
+.service-form-card textarea,
+.service-form-card select{
 
   width:100%;
 
@@ -574,9 +574,6 @@
 
 .backup-actions{
 
-  grid-column:
-  span 2;
-
   display:flex;
 
   gap:12px;
@@ -756,22 +753,6 @@
    RESPONSIVO
 ========================================= */
 
-@media(max-width:900px){
-
-  .service-form-card{
-
-    grid-template-columns:1fr;
-
-  }
-
-  .service-form-card textarea{
-
-    grid-column:span 1;
-
-  }
-
-}
-
 @media(max-width:768px){
 
   .services-header h2{
@@ -812,6 +793,50 @@
 
     font-size:28px;
 
+  }
+
+  /* Mobile form adjustments */
+  .service-form-card{
+    padding: 20px 16px !important;
+  }
+
+  .service-form-card input,
+  .service-form-card textarea,
+  .service-form-card select{
+    font-size: 16px !important;
+    padding: 16px !important;
+    border-radius: 12px !important;
+  }
+
+  .service-form-card input::placeholder,
+  .service-form-card textarea::placeholder{
+    font-size: 15px !important;
+  }
+
+  .backup-actions{
+    flex-direction: column;
+    gap: 10px !important;
+  }
+
+  .backup-btn{
+    width: 100%;
+    min-width: auto;
+    padding: 14px !important;
+    font-size: 15px !important;
+    height: 52px !important;
+  }
+
+  .service-form-card button{
+    height: 56px !important;
+    font-size: 16px !important;
+    padding: 16px !important;
+    border-radius: 12px !important;
+  }
+
+  .gallery-btn{
+    width: 100% !important;
+    padding: 16px !important;
+    font-size: 15px !important;
   }
 
 }

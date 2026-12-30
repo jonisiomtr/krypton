@@ -8,11 +8,23 @@ export default function PDVPublicLogin() {
   const { companyId } = useParams()
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
   async function handleLogin(e) {
     e.preventDefault()
+
+    if (!username.trim() || !password.trim()) {
+      setError('Preencha o utilizador e a palavra-passe.')
+      return
+    }
+
+    if (!companyId) {
+      setError('Identificador da empresa inválido na URL.')
+      return
+    }
+
     setLoading(true)
     setError('')
 
@@ -22,7 +34,7 @@ export default function PDVPublicLogin() {
         headers: {
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify({ username, password })
+        body: JSON.stringify({ username: username.trim(), password })
       })
 
       const data = await response.json()
@@ -33,62 +45,101 @@ export default function PDVPublicLogin() {
         localStorage.setItem('pdvCompanyId', companyId)
         navigate(`/pdv/${companyId}/terminal`)
       } else {
-        setError(data.message || 'Usuário ou senha inválidos')
+        setError(data.message || 'Utilizador ou palavra-passe inválidos.')
       }
     } catch (err) {
-      setError('Erro ao fazer login. Tente novamente.')
+      setError('Erro ao iniciar sessão. Tente novamente.')
     } finally {
       setLoading(false)
     }
   }
 
   return (
-    <div className='pdv-login-container'>
-      <div className='pdv-login-card'>
-        <div className='pdv-login-header'>
-          <div className='pdv-logo'>
+    <div className="pdv-login-container">
+      <div className="pdv-login-glow pdv-login-glow-left" />
+      <div className="pdv-login-glow pdv-login-glow-right" />
+
+      <div className="pdv-login-card">
+        <div className="pdv-login-header">
+          <div className="pdv-logo" aria-hidden="true">
             💳
           </div>
           <h1>PDV - Ponto de Venda</h1>
-          <p>Faça login para acessar o sistema</p>
+          <p>Inicie sessão para aceder ao sistema</p>
         </div>
 
-        <form onSubmit={handleLogin} className='pdv-login-form'>
+        <form onSubmit={handleLogin} className="pdv-login-form" noValidate>
           {error && (
-            <div className='pdv-error'>
-              ⚠️ {error}
+            <div className="pdv-error" role="alert">
+              <span className="pdv-error-icon">⚠️</span>
+              <span>{error}</span>
             </div>
           )}
 
-          <div className='form-group'>
-            <label>Usuário</label>
-            <input
-              type='text'
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              placeholder='Digite seu usuário'
-              required
-            />
+          <div className="form-group">
+            <label htmlFor="pdv-public-username">Utilizador</label>
+            <div className="input-shell">
+              <input
+                id="pdv-public-username"
+                type="text"
+                autoComplete="username"
+                value={username}
+                onChange={(e) => {
+                  setUsername(e.target.value)
+                  if (error) setError('')
+                }}
+                placeholder="Digite o seu utilizador"
+                disabled={loading}
+                required
+              />
+            </div>
           </div>
 
-          <div className='form-group'>
-            <label>Senha</label>
-            <input
-              type='password'
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder='Digite sua senha'
-              required
-            />
+          <div className="form-group">
+            <label htmlFor="pdv-public-password">Palavra-passe</label>
+            <div className="input-shell has-toggle">
+              <input
+                id="pdv-public-password"
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => {
+                  setPassword(e.target.value)
+                  if (error) setError('')
+                }}
+                placeholder="Digite a sua palavra-passe"
+                disabled={loading}
+                required
+              />
+              <button
+                type="button"
+                className="toggle-password-btn"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? 'Ocultar palavra-passe' : 'Mostrar palavra-passe'}
+                disabled={loading}
+              >
+                {showPassword ? '🙈' : '👁️'}
+              </button>
+            </div>
           </div>
 
-          <button type='submit' className='login-button' disabled={loading}>
-            {loading ? 'Entrando...' : '🔐 Entrar'}
+          <button type="submit" className="login-button" disabled={loading}>
+            {loading ? (
+              <>
+                <span className="btn-spinner" aria-hidden="true" />
+                <span>A entrar...</span>
+              </>
+            ) : (
+              <>
+                <span>🔐</span>
+                <span>Entrar</span>
+              </>
+            )}
           </button>
         </form>
 
-        <div className='pdv-login-footer'>
-          <p>Entre com suas credenciais fornecidas pela empresa</p>
+        <div className="pdv-login-footer">
+          <p>Entre com as credenciais fornecidas pela empresa</p>
         </div>
       </div>
     </div>

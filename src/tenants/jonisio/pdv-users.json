@@ -1,0 +1,11 @@
+[
+  {
+    "id": "1796478518848",
+    "username": "john",
+    "password": "$2b$10$9tmPTZLkCYfes7zhNIUy3.8gPbgoQnFUfOqL2lJu01SLUGu5hMeNK",
+    "name": "john",
+    "role": "caixa",
+    "createdAt": "2026-12-05T13:48:38.848Z",
+    "active": true
+  }
+]

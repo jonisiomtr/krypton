@@ -11,6 +11,20 @@ export default defineConfig({
   },
   server: {
     port: 5000,
+    host: true,
+    allowedHosts: [
+      '.ngrok-free.app',
+      '.ngrok.io'
+    ],
+    hmr: {
+      protocol: 'ws',
+      host: 'localhost',
+      port: 5000,
+      clientPort: 5000
+    },
+    watch: {
+      usePolling: false
+    },
     proxy: {
       '/api': {
         target: 'http://localhost:4177',

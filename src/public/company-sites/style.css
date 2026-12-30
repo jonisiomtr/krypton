@@ -74,6 +74,19 @@ textarea {
   font-family: inherit;
 }
 
+/* Mobile touch target optimization */
+@media (max-width: 768px) {
+  button {
+    min-height: 44px;
+    min-width: 44px;
+    touch-action: manipulation;
+  }
+  
+  button[type="submit"] {
+    min-height: 48px;
+  }
+}
+
 .hidden {
   display: none !important;
 }
@@ -778,6 +791,24 @@ textarea {
   flex-wrap: wrap;
 }
 
+.product-price .old-price-more-request {
+  font-size: 13px;
+  font-weight: 400;
+  color: #999;
+  text-decoration: line-through;
+  margin-right: 4px;
+}
+
+.product-price .price-off {
+  font-size: 11px;
+  font-weight: 700;
+  color: #fff;
+  background: #e53e3e;
+  padding: 2px 6px;
+  border-radius: 12px;
+  margin-left: 4px;
+}
+
 .old-price-more-request {
   font-size: 12px;
   color: #999;
@@ -844,6 +875,11 @@ textarea {
   cursor: pointer;
   box-shadow: var(--button-shadow);
   transition: background .2s ease, transform .2s ease;
+  min-height: 44px;
+  min-width: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .add-button:hover {
@@ -869,23 +905,31 @@ textarea {
   right: 0;
   bottom: calc(var(--bottomnav-h) + env(safe-area-inset-bottom) + 10px);
   padding: 0 14px;
-  z-index: 70;
+  z-index: 999;
   display: flex;
   gap: 10px;
-  pointer-events: none;
+}
+
+@media (max-width: 768px) and (orientation: portrait) {
+  .mobile-buttons-container {
+    z-index: 1000;
+  }
 }
 
 .cart-button-mobile,
 .orders-button-mobile {
   flex: 1;
   pointer-events: auto;
+  min-height: 56px;
+  position: relative;
+  z-index: 10;
 }
 
 .cart-button-mobile button,
 .orders-button-mobile button,
 .cart-button-desktop button,
 .orders-button-desktop button {
-  pointer-events: auto;
+  pointer-events: auto !important;
   width: 100%;
   border: none;
   border-radius: 16px;
@@ -901,6 +945,10 @@ textarea {
   cursor: pointer;
   box-shadow: 0 10px 24px rgba(255, 128, 0, .28);
   transition: transform .2s ease, box-shadow .2s ease;
+  min-height: 48px;
+  touch-action: manipulation;
+  position: relative;
+  z-index: 5;
 }
 
 .cart-button-mobile button:active,
@@ -987,6 +1035,17 @@ textarea {
   }
 }
 
+@media (max-width: 768px) and (orientation: portrait) {
+  .mobile-buttons-container {
+    z-index: 95;
+  }
+  
+  .cart-button-mobile button,
+  .orders-button-mobile button {
+    min-height: 52px;
+  }
+}
+
 /* Bottom nav mobile */
 .bottom-nav {
   position: fixed;
@@ -1002,6 +1061,12 @@ textarea {
   align-items: stretch;
   justify-content: space-around;
   z-index: 80;
+}
+
+@media (max-width: 768px) and (orientation: portrait) {
+  .bottom-nav {
+    z-index: 90;
+  }
 }
 
 .bottom-nav a {
@@ -1311,8 +1376,8 @@ textarea {
 }
 
 .qty-control button {
-  width: 26px;
-  height: 26px;
+  width: 32px;
+  height: 32px;
   border: none;
   border-radius: 50%;
   background: #fff;
@@ -1320,6 +1385,7 @@ textarea {
   font-weight: 800;
   cursor: pointer;
   box-shadow: var(--shadow-mini);
+  touch-action: manipulation;
 }
 
 .qty-control button:disabled {
@@ -1395,6 +1461,9 @@ textarea {
   font-weight: 800;
   padding: 0 14px;
   cursor: pointer;
+  min-height: 44px;
+  min-width: 44px;
+  touch-action: manipulation;
 }
 
 .coupon-applied {
@@ -1463,6 +1532,8 @@ textarea {
   cursor: pointer;
   box-shadow: var(--button-shadow);
   transition: transform .2s ease, filter .2s ease;
+  min-height: 48px;
+  touch-action: manipulation;
 }
 
 .checkout-button:hover {
@@ -1811,6 +1882,9 @@ textarea {
   font-size: 14px;
   cursor: pointer;
   box-shadow: var(--button-shadow);
+  min-height: 48px;
+  min-width: 48px;
+  touch-action: manipulation;
 }
 
 .details-confirm-button:disabled {
@@ -2038,6 +2112,8 @@ textarea {
   cursor: pointer;
   background: #fff;
   transition: border-color .2s ease, background .2s ease, transform .2s ease;
+  min-height: 48px;
+  touch-action: manipulation;
 }
 
 .option-card:hover {
@@ -2157,6 +2233,8 @@ textarea {
   font-weight: 800;
   cursor: pointer;
   box-shadow: var(--button-shadow);
+  min-height: 48px;
+  touch-action: manipulation;
 }
 
 .confirm-order-button:disabled {
@@ -2343,10 +2421,11 @@ textarea {
   gap: 12px;
   opacity: 0;
   transition: transform .35s cubic-bezier(.2, .9, .3, 1.2), opacity .3s ease;
-  z-index: 200;
+  z-index: 50;
   max-width: min(420px, calc(100vw - 32px));
   border-left: 4px solid var(--padrao);
   overflow: hidden;
+  pointer-events: none;
 }
 
 .toast.active {
@@ -3604,5 +3683,176 @@ textarea {
 }
 
 .login-step.hidden {
+  display: none;
+}
+
+/* =========================
+   PIX PAYMENT VIEW
+   ========================= */
+.pix-payment-view {
+  display: flex;
+  flex-direction: column;
+  padding: 24px;
+  max-width: 500px;
+  margin: 0 auto;
+}
+
+.pix-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 24px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.pix-header i {
+  font-size: 28px;
+  color: var(--padrao);
+}
+
+.pix-header h2 {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.pix-content {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.pix-amount {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px;
+  background: var(--gray-light);
+  border-radius: var(--border-radius);
+}
+
+.pix-amount span {
+  font-size: 14px;
+  color: var(--secondaryText);
+}
+
+.pix-amount strong {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--padrao);
+}
+
+.pix-qr-container {
+  display: flex;
+  justify-content: center;
+  padding: 20px;
+  background: white;
+  border-radius: var(--border-radius);
+  border: 2px solid var(--padrao);
+}
+
+.pix-qr-container img {
+  width: 200px;
+  height: 200px;
+  display: block;
+}
+
+.pix-copy-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pix-copy-section label {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.pix-copy-wrapper {
+  display: flex;
+  gap: 8px;
+}
+
+.pix-copy-wrapper input {
+  flex: 1;
+  padding: 12px;
+  border: 1px solid var(--gray);
+  border-radius: 8px;
+  font-size: 12px;
+  background: var(--gray-light);
+  color: var(--text);
+}
+
+.pix-copy-wrapper button {
+  padding: 12px 20px;
+  background: var(--padrao);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: background 0.2s;
+}
+
+.pix-copy-wrapper button:hover {
+  background: var(--padrao-hover);
+}
+
+.pix-instruction {
+  font-size: 13px;
+  color: var(--secondaryText);
+  text-align: center;
+  padding: 12px;
+  background: var(--padrao-soft);
+  border-radius: 8px;
+}
+
+.pix-footer {
+  display: flex;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.pix-back-button {
+  flex: 1;
+  padding: 14px;
+  background: var(--gray);
+  color: var(--text);
+  border: none;
+  border-radius: var(--border-radius);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.pix-back-button:hover {
+  background: var(--gray-medium);
+}
+
+.pix-confirm-button {
+  flex: 2;
+  padding: 14px;
+  background: var(--padrao);
+  color: white;
+  border: none;
+  border-radius: var(--border-radius);
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.pix-confirm-button:hover {
+  background: var(--padrao-hover);
+}
+
+.pix-payment-view.hidden {
   display: none;
 }

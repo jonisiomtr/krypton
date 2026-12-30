@@ -330,25 +330,30 @@
 }
 
 .action-button {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  padding: 16px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  color: #64748b;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  font-size: 14px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 7px;
+	padding: 9px 14px;
+	border-radius: var(--radius-btn);
+	background: var(--bg-btn);
+	border: 1px solid var(--border-subtle);
+	color: #e2e8f0;
+	font-family: inherit;
+	font-size: 0.84rem;
+	font-weight: 500;
+	cursor: pointer;
+	transition: background 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+  border-radius: 15px;
+
 }
 
 .action-button:hover {
-  background: #f1f5f9;
-  transform: translateY(-3px);
-  border-color: #536DFE;
-  box-shadow: 0 8px 20px rgba(83, 109, 254, 0.15);
+	background: #0baf06;
+	transform: translateY(-3px);
+	border-color: #536DFE;
+	box-shadow: 0 8px 20px rgba(83, 109, 254, 0.15);
+	border-radius: 15px;
 }
 
 .action-icon {

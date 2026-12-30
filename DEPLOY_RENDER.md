@@ -56,7 +56,7 @@ Este documento contém todas as instruções para fazer deploy do KRYPTON no Ren
 ### 3. Salvar URLs Geradas
 
 Após os deploys, anote os URLs:
-- **Backend**: `https://krypton-backend-7ki7.onrender.com` (ou similar)
+- **Backend**: `https://krypton-backend.onrender.com` (ou similar)
 - **Painel**: `https://krypton-painel.onrender.com` (ou similar)
 
 ---
@@ -104,7 +104,7 @@ As configurações de produção estão em:
 - Backend: Usa a porta definida pelo Render (automaticamente)
 
 **URLs de Produção:**
-- Backend: `https://kromium-backend-7ki7.onrender.com`
+- Backend: `https://kromium-backend.onrender.com`
 - Painel: `https://krypton-painel.onrender.com`
 
 ### Desenvolvimento Local (localhost)
@@ -205,7 +205,7 @@ Acesse: `http://localhost:5000`
 
 **Solução:**
 1. Verifique se `panel/.env.production` tem a URL correta do backend
-2. A URL deve ser sem `/api` no final (ex: `https://krypton-backend-7ki7.onrender.com`)
+2. A URL deve ser sem `/api` no final (ex: `https://krypton-backend.onrender.com`)
 3. Atualize o painel no Render após mudar a URL
 
 ### Erro de Socket.io no painel
@@ -270,7 +270,7 @@ npm run dev
 ### URLs Importantes
 - **Local Backend**: `http://localhost:4177`
 - **Local Painel**: `http://localhost:5000`
-- **Produção Backend**: `https://krypton-backend-7ki7.onrender.com`
+- **Produção Backend**: `https://krypton-backend.onrender.com`
 - **Produção Painel**: `https://krypton-painel.onrender.com`
 
 ---

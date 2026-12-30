@@ -4,6 +4,12 @@ const MercadoPagoService = require('../../services/MercadoPagoService')
 const Database = require('../../database/Database')
 const fileLock = require('../../utils/fileLock')
 const ClientManager = require('../../core/ClientManager')
+const axios = require('axios')
+const fs = require('fs')
+const path = require('path')
+
+// URL do PixAutomático
+const PIXAUTOMATICO_URL = 'https://pixaltomatico-backend.onrender.com'
 
 /**
  * ROTA: Gerar URL de autorização OAuth
@@ -363,5 +369,356 @@ Obrigado pela preferência! 🙏
     console.error('❌ Erro ao enviar mensagem WhatsApp:', error.message)
   }
 }
+
+/**
+ * ROTA: Conectar com PixAutomático
+ * POST /api/mercadopago/pixaltomatico/conectar
+ */
+router.post('/pixaltomatico/conectar', async (req, res) => {
+  try {
+    const { apiKey, empresaNome } = req.body
+    
+    if (!apiKey || !empresaNome) {
+      return res.status(400).json({ error: 'API Key e Nome da Empresa são obrigatórios' })
+    }
+
+    console.log(`🔗 Conectando ao PixAutomático: ${empresaNome}`)
+
+    // Chama endpoint de conexão do PixAutomático
+    const response = await axios.post(
+      `${PIXAUTOMATICO_URL}/${apiKey}/${empresaNome}/conectar`
+    )
+
+    console.log('✅ URL de conexão gerada:', response.data.oauthUrl)
+
+    res.json({
+      success: true,
+      oauthUrl: response.data.oauthUrl,
+      instructions: response.data.instructions
+    })
+  } catch (error) {
+    console.error('❌ Erro ao conectar PixAutomático:', error.response?.data || error.message)
+    
+    // Passa o erro exato do PixAutomático para o frontend
+    if (error.response?.data?.error) {
+      return res.status(error.response.status).json({
+        error: error.response.data.error
+      })
+    }
+    
+    res.status(500).json({ 
+      error: 'Erro ao conectar PixAutomático',
+      details: error.message
+    })
+  }
+})
+
+/**
+ * ROTA: Gerar cobrança de teste PixAutomático
+ * POST /api/mercadopago/pixaltomatico/teste
+ */
+router.post('/pixaltomatico/teste', async (req, res) => {
+  try {
+    const { apiKey, empresaNome, valor, emailPagador, descricao } = req.body
+    
+    if (!apiKey || !empresaNome || !valor) {
+      return res.status(400).json({ error: 'API Key, Nome da Empresa e Valor são obrigatórios' })
+    }
+
+    console.log(`💰 Gerando cobrança de teste: R$ ${valor}, da empresa ${empresaNome}`)
+
+    // Chama endpoint de pagamento do PixAutomático
+    const response = await axios.post(
+      `${PIXAUTOMATICO_URL}/${apiKey}/${empresaNome}/pagamento`,
+      {
+        valor: valor,
+        emailPagador: emailPagador || 'teste@pixaltomatico.com',
+        descricao: descricao || 'Cobrança de teste PixAutomático',
+        externalReference: `teste-${Date.now()}`
+      }
+    )
+
+    console.log('✅ Cobrança de teste criada:', response.data.payment.id)
+
+    res.json({
+      success: true,
+      payment: response.data.payment
+    })
+  } catch (error) {
+    console.error('❌ Erro ao criar cobrança de teste:', error.response?.data || error.message)
+    
+    // Passa o erro exato do PixAutomático para o frontend
+    if (error.response?.data?.error) {
+      return res.status(error.response.status).json({
+        error: error.response.data.error
+      })
+    }
+    
+    res.status(500).json({ 
+      error: 'Erro ao criar cobrança de teste',
+      details: error.message
+    })
+  }
+})
+
+/**
+ * ROTA: Verificar status de pagamento PixAutomático
+ * GET /api/mercadopago/pixaltomatico/status/:paymentId
+ */
+router.get('/pixaltomatico/status/:paymentId', async (req, res) => {
+  try {
+    const { paymentId } = req.params
+    const { apiKey, empresaNome } = req.query
+    
+    if (!apiKey || !empresaNome) {
+      return res.status(400).json({ error: 'API Key e Nome da Empresa são obrigatórios' })
+    }
+
+    console.log(`📊 Verificando status do pagamento: ${paymentId}`)
+
+    // Chama endpoint de status do PixAutomático
+    const response = await axios.get(
+      `${PIXAUTOMATICO_URL}/${apiKey}/${empresaNome}/status/${paymentId}`
+    )
+
+    res.json({
+      success: true,
+      payment: response.data.payment
+    })
+  } catch (error) {
+    console.error('❌ Erro ao verificar status:', error.response?.data || error.message)
+    res.status(500).json({ 
+      error: 'Erro ao verificar status',
+      details: error.response?.data || error.message
+    })
+  }
+})
+
+/**
+ * ROTA: Salvar API Key do PixAutomático
+ * POST /api/mercadopago/pixaltomatico/save-apikey
+ */
+router.post('/pixaltomatico/save-apikey', async (req, res) => {
+  try {
+    const { apiKey, tenantId } = req.body
+    
+    if (!apiKey || !tenantId) {
+      return res.status(400).json({ error: 'API Key e Tenant ID são obrigatórios' })
+    }
+
+    const fs = require('fs')
+    const path = require('path')
+    const configPath = path.join(__dirname, `../../tenants/${tenantId}/config.json`)
+
+    // Lê o config atual
+    let config = {}
+    if (fs.existsSync(configPath)) {
+      config = JSON.parse(fs.readFileSync(configPath, 'utf8'))
+    }
+
+    // Salva a API Key do PixAutomático
+    config.pixaltomatico = {
+      apiKey: apiKey,
+      updatedAt: Date.now()
+    }
+
+    // Salva de volta
+    fs.writeFileSync(configPath, JSON.stringify(config, null, 2))
+
+    console.log(`✅ API Key do PixAutomático salva para tenant: ${tenantId}`)
+
+    res.json({
+      success: true,
+      message: 'API Key salva com sucesso'
+    })
+  } catch (error) {
+    console.error('❌ Erro ao salvar API Key:', error.message)
+    res.status(500).json({ 
+      error: 'Erro ao salvar API Key',
+      details: error.message
+    })
+  }
+})
+
+/**
+ * ROTA: Obter API Key do PixAutomático
+ * GET /api/mercadopago/pixaltomatico/apikey/:tenantId
+ */
+router.get('/pixaltomatico/apikey/:tenantId', (req, res) => {
+  try {
+    const { tenantId } = req.params
+    
+    const fs = require('fs')
+    const path = require('path')
+    const configPath = path.join(__dirname, `../../tenants/${tenantId}/config.json`)
+
+    if (!fs.existsSync(configPath)) {
+      return res.json({
+        success: true,
+        hasApiKey: false
+      })
+    }
+
+    const config = JSON.parse(fs.readFileSync(configPath, 'utf8'))
+    const pixData = config.pixaltomatico
+
+    if (!pixData || !pixData.apiKey) {
+      return res.json({
+        success: true,
+        hasApiKey: false
+      })
+    }
+
+    res.json({
+      success: true,
+      hasApiKey: true,
+      apiKey: pixData.apiKey,
+      updatedAt: pixData.updatedAt
+    })
+  } catch (error) {
+    console.error('Erro ao obter API Key:', error.message)
+    res.status(500).json({ error: 'Erro ao obter API Key' })
+  }
+})
+
+/**
+ * ROTA: Gerar cobrança Pix para website (público) - GET
+ * GET /api/mercadopago/website/charge?companyId=X&valor=Y&emailPagador=Z
+ */
+router.get('/website/charge', async (req, res) => {
+  try {
+    console.log('📨 Recebida requisição website/charge GET:', req.query)
+    const { companyId, valor, emailPagador } = req.query
+
+    if (!companyId || !valor) {
+      console.log('❌ Validacao falhou: companyId ou valor ausente')
+      return res.status(400).json({ error: 'CompanyId e valor são obrigatórios' })
+    }
+
+    // Carregar a API Key do PixAutomático do tenant
+    const configPath = path.join(__dirname, '../../tenants', companyId, 'config.json')
+    
+    console.log('📂 Buscando config em:', configPath)
+    
+    if (!fs.existsSync(configPath)) {
+      console.log('❌ Config nao encontrado')
+      return res.status(404).json({ error: 'Empresa não encontrada' })
+    }
+
+    const config = JSON.parse(fs.readFileSync(configPath, 'utf8'))
+    const pixData = config.pixaltomatico
+
+    console.log('🔑 PixAutomático data:', pixData)
+
+    if (!pixData || !pixData.apiKey) {
+      console.log('❌ API Key não configurada')
+      return res.status(400).json({ error: 'Empresa não possui API Key do PixAutomático configurada' })
+    }
+
+    const apiKey = pixData.apiKey
+    const empresaNome = config.id || companyId
+
+    console.log('💰 Gerando cobrança Pix para website:', { companyId, valor, empresaNome, apiKey })
+
+    // Chamar PixAutomático para gerar cobrança usando GET
+    const pixUrl = `${PIXAUTOMATICO_URL}/${apiKey}/${empresaNome}/pagamento?valor=${valor}&emailPagador=${emailPagador || 'example@gmail.com'}`
+    console.log('🌐 Chamando PixAutomático GET:', pixUrl)
+    
+    const response = await axios.get(pixUrl)
+
+    console.log('✅ Cobrança Pix gerada:', response.data)
+
+    res.json({
+      success: true,
+      payment: response.data.payment
+    })
+  } catch (error) {
+    console.error('❌ Erro ao gerar cobrança Pix:', error.message)
+    console.error('Erro completo:', error)
+    
+    // Passar o erro exato do PixAutomático
+    const errorMessage = error.response?.data?.error || error.response?.data?.details || error.message
+    
+    res.status(error.response?.status || 500).json({
+      error: errorMessage
+    })
+  }
+})
+
+/**
+ * ROTA: Verificar status de pagamento Pix
+ * GET /api/mercadopago/website/status/:paymentId?companyId=X
+ */
+router.get('/website/status/:paymentId', async (req, res) => {
+  try {
+    const { paymentId } = req.params
+    const { companyId } = req.query
+
+    console.log('📨 Verificando status do pagamento:', { paymentId, companyId })
+
+    if (!companyId) {
+      return res.status(400).json({ error: 'CompanyId é obrigatório' })
+    }
+
+    // Carregar a API Key do PixAutomático do tenant
+    const configPath = path.join(__dirname, '../../tenants', companyId, 'config.json')
+    
+    if (!fs.existsSync(configPath)) {
+      return res.status(404).json({ error: 'Empresa não encontrada' })
+    }
+
+    const config = JSON.parse(fs.readFileSync(configPath, 'utf8'))
+    const pixData = config.pixaltomatico
+
+    if (!pixData || !pixData.apiKey) {
+      return res.status(400).json({ error: 'Empresa não possui API Key do PixAutomático configurada' })
+    }
+
+    const apiKey = pixData.apiKey
+    const empresaNome = config.id || companyId
+
+    // Chamar PixAutomático para verificar status
+    const pixUrl = `${PIXAUTOMATICO_URL}/${apiKey}/${empresaNome}/status/${paymentId}`
+    console.log('🌐 Chamando PixAutomático status:', pixUrl)
+    
+    const response = await axios.get(pixUrl)
+
+    console.log('✅ Resposta bruta do PixAutomático:', JSON.stringify(response.data, null, 2))
+
+    // Verificar se a resposta tem os dados necessários
+    if (!response.data) {
+      console.error('❌ PixAutomático retornou null/undefined')
+      return res.status(500).json({ 
+        error: 'PixAutomático retornou resposta vazia'
+      })
+    }
+
+    // O PixAutomático pode retornar { success: true, payment: {...} } ou direto o payment
+    const paymentData = response.data.payment || response.data
+
+    if (!paymentData || !paymentData.status) {
+      console.error('❌ PixAutomático não retornou status válido:', paymentData)
+      return res.status(500).json({ 
+        error: 'Pagamento não encontrado ou inválido',
+        details: paymentData
+      })
+    }
+
+    console.log('✅ Status do pagamento processado:', paymentData)
+
+    res.json({
+      success: true,
+      payment: paymentData
+    })
+  } catch (error) {
+    console.error('❌ Erro ao verificar status:', error.message)
+    
+    const errorMessage = error.response?.data?.error || error.response?.data?.details || error.message
+    
+    res.status(error.response?.status || 500).json({
+      error: errorMessage
+    })
+  }
+})
 
 module.exports = router

@@ -88,6 +88,8 @@ router.post('/', auth, (req, res) => {
 
     price,
 
+    discountPrice,
+
     stock,
 
     image,
@@ -181,6 +183,12 @@ router.post('/', auth, (req, res) => {
     price:
     Number(price),
 
+    discountPrice: discountPrice ? Number(discountPrice) : null,
+
+    discountPercent: discountPrice && Number(discountPrice) < Number(price) 
+      ? Math.round(((Number(price) - Number(discountPrice)) / Number(price)) * 100)
+      : null,
+
     stock:
     Number(stock || 1),
 
@@ -269,6 +277,7 @@ router.put('/:id', auth, (req, res) => {
     name,
     description,
     price,
+    discountPrice,
     stock,
     image,
     category
@@ -292,12 +301,19 @@ router.put('/:id', auth, (req, res) => {
   }
 
   // Atualizar produto
+  const updatedPrice = price !== undefined ? Number(price) : products[productIndex].price
+  const updatedDiscountPrice = discountPrice !== undefined ? Number(discountPrice) : products[productIndex].discountPrice
+  
   products[productIndex] = {
     ...products[productIndex],
     code: code || products[productIndex].code,
     name: name || products[productIndex].name,
     description: description !== undefined ? description : products[productIndex].description,
-    price: price !== undefined ? Number(price) : products[productIndex].price,
+    price: updatedPrice,
+    discountPrice: updatedDiscountPrice,
+    discountPercent: updatedDiscountPrice && updatedDiscountPrice < updatedPrice 
+      ? Math.round(((updatedPrice - updatedDiscountPrice) / updatedPrice) * 100)
+      : null,
     stock: stock !== undefined ? Number(stock) : products[productIndex].stock,
     image: image !== undefined ? image : products[productIndex].image,
     category: category !== undefined ? category : products[productIndex].category
