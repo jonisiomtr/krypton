@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: krypton-backend
+    name: krypton-backend-7ki7
     env: node
     plan: free
     buildCommand: npm install
